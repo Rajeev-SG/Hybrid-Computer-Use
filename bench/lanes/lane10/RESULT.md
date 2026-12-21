@@ -1,49 +1,65 @@
-# Lane 10: tiered replay, result
+# Lane 10: compiled routes, result
 
-**Target met on the six frozen tasks: 18/18.** Only the keyboard and command route tier was used. The AX, visual and Haiku tiers were not exercised, so this result says nothing about them.
+**Target not met.** The compiled routes pass 11 of 18 runs with all resolvers on, 10 of 18 with keyboard and AX off, and 8 of 18 with Haiku only. The round-2 result (18 of 18) used hand-written routes and was retracted.
+
+## How the routes are made
+
+- Recording: one claude-haiku-5-5 run per task, through the AX and GUI tools, given only the task instruction. All six passed on the first attempt.
+- Compile: one Haiku call per task turns the trace into a route. The compiler rejects any step that is not keyboard or AX, any step that only waits, and any AX target without a role. Visual templates are cut from the recorded screenshots.
+- Run: each step tries AX (target), then keyboard or AX act, then visual template match, then one Haiku step, and accepts a tier only when its post-condition holds.
 
 ## Numbers
 
-Runtime: real-linux, upstream `computer-use` MCP in an Ubuntu 24.04 XFCE desktop container, arm64, on the lane's Oracle VPS. No model was called. n = 3 reps for each of the 6 tasks, 18 runs.
+Container: real-linux desktop on the lane's Oracle VPS, arm64. n = 3 reps per task, 18 runs per set.
 
-| Mode | Success | Median wall per run | Per task (success of 3) |
+| Set | Tiers on | Success | Median wall per run |
 | --- | --- | --- | --- |
-| `replay` (recorded coordinates, baseline) | 6/18 | 21.0 s | t2 3, t5 3, t1/t3/t4/t6 0 |
-| `replay-ax` (AX re-resolution) | 0/18 | 0.8 s | stops at the first unresolved click |
-| `replay-tiered` (this change) | 18/18 | 8.1 s | all 6 tasks 3/3 |
+| default | AX, keyboard, visual, Haiku | 11/18 | 34.2 s |
+| visual | visual, Haiku (AX and keyboard off) | 10/18 | 68.0 s |
+| model | Haiku only | 8/18 | 83.0 s |
 
-The median wall time is not directly comparable to the baseline. The tiered routes do different work from the recorded clicks. Per-task medians: t1 10.6 s, t2 5.8 s, t3 19.7 s, t4 20.0 s, t5 0.8 s, t6 1.1 s.
+The keyboard tier alone was not run as a set. Its numbers are in the default set.
 
-## Tier usage
+Per task, success of 3:
 
-- Tier 1 (AX ref): 0 steps. The workflows do not click AX refs; the only AX calls are window waits and one `activate` before keystrokes.
-- Tier 2 (keyboard or command route): 66 of 66 steps (22 per rep).
-- Tier 3 (visual template match): 0 steps. Not implemented in the live path.
-- Tier 4 (Haiku hand-off): 0 steps. Not run. The `claude` CLI is not installed on the VPS, and the subscription login is on the Mac.
+| Task | default | visual | model |
+| --- | --- | --- | --- |
+| t1 rename | 3 | 3 | 3 |
+| t2 move | 3 | 1 | 2 |
+| t3 cell | 0 | 0 | 0 |
+| t4 formula | 2 | 3 | 1 |
+| t5 setting | 3 | 3 | 3 |
+| t6 copypaste | 0 | 0 | 0 |
 
-## What the routes are
+Steps resolved by tier:
 
-These are not replays of the recorded clicks. Each task has a workflow in `bench/lanes/lane10/workflows/` that reaches the same end state another way:
+- default: keyboard 61, visual 15, Haiku 21.
+- visual set: visual 18, Haiku 68.
+- model set: Haiku 97.
 
-- t1 rename: Thunar type-ahead to select the file, then Escape, F2, and the new name.
-- t2 move: cut and paste in Thunar via the location bar.
-- t3 and t4 spreadsheet: LibreOffice Calc, focused through AX `activate`, then cursor keys and typing, saved as xlsx.
-- t5 setting: `xfconf-query` sets the theme. A command, not a GUI action.
-- t6 copy-paste: the harness writes `order.xlsx` from the value in `notes.txt`. A file write, not a GUI copy.
+## Compile and recording cost (one-off per task)
 
-Each step is checked by a post-condition (window title, file existence, or cell value via openpyxl) before the next step runs. A failed post-condition fails the step.
+| Task | Compile seconds | Compile output tokens | Recording output tokens | Recording seconds |
+| --- | --- | --- | --- | --- |
+| t1 | 15.0 | 3094 | 1197 | 25.7 |
+| t2 | 19.1 | 4146 | 1939 | 34.2 |
+| t3 | 17.0 | 3697 | 1972 | 38.3 |
+| t4 | 25.4 | 5697 | 2032 | 40.4 |
+| t5 | 8.6 | 1582 | 1069 | 16.7 |
+| t6 | 5.0 | 1050 | 3956 | 69.1 |
 
-## Trade-offs
+Totals: compile 90 s and 19,266 output tokens across six calls (about 76k cache-write and 30k cache-read tokens). Recording 224 s and 12,165 output tokens across six runs. t5 was compiled twice, because the first route had only wait steps and the compiler now rejects those.
 
-- t5 and t6 do not follow the recording. They pass the frozen checks by end state, not by path.
-- Route steps depend on the app's keyboard behaviour and window focus. Calc ignored keys until the AX `activate` step.
-- Thunar arrow-key selection was unreliable, so t1 uses type-ahead instead.
-- The 66-step count covers only the six frozen tasks.
+## What fails
 
-## Not done
+- t3 cell fails in every set. In the default set the ninth step has no tier that succeeds. In the visual and Haiku sets it fails at the same step or earlier.
+- t6 copypaste fails in every set, at its fifth or sixth step.
+- t2 and t4 pass only sometimes. Keyboard steps that report `input_emitted` as false now fail, so those steps move to the next tier.
+- Keyboard steps with no post-condition can pass without effect. The route tier now rejects them when the app reports no input, but a silent failure of a window-changing step is still possible.
 
-1. Visual tier (template match against the recorded screenshot). No template captures exist in the recordings, and no step needed it.
-2. Haiku hand-off tier. Needs a `claude` CLI and subscription login on the runner.
-3. AX clicks for desktop icons and Thunar items remain uncovered. The routes avoid them.
+## Not done or not established
 
-No real OSWorld run was started.
+- The keyboard tier was not run as a set on its own.
+- The Haiku tier is the only tier that can recover a failed step, and it does not recover t3 or t6.
+- The visual tier resolves coordinate clicks from one recorded screen. It is only as good as that screen matching the run.
+- No real OSWorld run was started.

@@ -1,0 +1,225 @@
+{
+  "params": {
+    "file_path": "~/Documents/notes.txt",
+    "output_path": "~/Documents/order.xlsx"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "desc": "Open the notes file in the text editor via the Mousepad open dialog (Ctrl+O) and type the path",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "O"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "type",
+          "text": "{file_path}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "Mousepad"
+        }
+      ],
+      "post": {
+        "window": "notes.txt"
+      }
+    },
+    {
+      "id": "s2",
+      "desc": "Select the order number in the editor by finding it with Find (Ctrl+F) and then copying the highlighted text",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "F"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "type",
+          "text": "ORD-"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ESCAPE"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "C"
+          ]
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "notes.txt"
+        }
+      ],
+      "post": {
+        "window": "notes.txt"
+      }
+    },
+    {
+      "id": "s3",
+      "desc": "Open a new LibreOffice Calc spreadsheet",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "N"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "LibreOffice Calc"
+        }
+      ],
+      "post": {
+        "window": "LibreOffice Calc"
+      }
+    },
+    {
+      "id": "s4",
+      "desc": "Go to cell A1 and paste the copied order number",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "HOME"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "V"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Calc"
+      }
+    },
+    {
+      "id": "s5",
+      "desc": "Open Save As dialog",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "SHIFT",
+            "S"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Save"
+      }
+    },
+    {
+      "id": "s6",
+      "desc": "Enter the output path in the file name field and confirm",
+      "keys": [
+        {
+          "type": "type",
+          "text": "{output_path}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Save"
+      }
+    },
+    {
+      "id": "s7",
+      "desc": "Keep the xlsx format in the format confirmation dialog",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "order.xlsx"
+      }
+    }
+  ],
+  "task": "t6_copypaste",
+  "instruction": "Open ~/Documents/notes.txt in the text editor, find the order number (it looks like ORD- followed by digits), copy it, then create a new LibreOffice Calc spreadsheet, paste the order number into cell A1 and save it as ~/Documents/order.xlsx in xlsx format.",
+  "compile": {
+    "model": "claude-haiku-5-5",
+    "seconds": 5.02,
+    "input_tokens": 2,
+    "output_tokens": 1050,
+    "cache_read_tokens": 3312,
+    "cache_write_tokens": 17413,
+    "trace_calls": 25
+  }
+}

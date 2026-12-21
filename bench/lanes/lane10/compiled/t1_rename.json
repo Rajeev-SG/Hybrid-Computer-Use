@@ -1,0 +1,153 @@
+{
+  "params": {
+    "old_name": "report_draft.txt",
+    "new_name": "report_final.txt"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "desc": "Open Thunar from the desktop",
+      "keys": [
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "Thunar"
+        }
+      ],
+      "click_call": 3,
+      "click_xy": [
+        777,
+        585
+      ],
+      "post": {
+        "window": "Thunar"
+      },
+      "template": "templates/s1.png",
+      "template_origin": [
+        737,
+        565
+      ]
+    },
+    {
+      "id": "s2",
+      "desc": "Open the Documents folder in Thunar",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "Thunar"
+        }
+      ],
+      "click_call": 5,
+      "click_xy": [
+        300,
+        165
+      ],
+      "post": {
+        "window": "Documents - Thunar"
+      },
+      "template": "templates/s2.png",
+      "template_origin": [
+        260,
+        145
+      ]
+    },
+    {
+      "id": "s3",
+      "desc": "Select {old_name} in the Documents list",
+      "keys": [
+        {
+          "type": "wait"
+        }
+      ],
+      "click_call": 7,
+      "click_xy": [
+        445,
+        160
+      ],
+      "template": "templates/s3.png",
+      "template_origin": [
+        405,
+        140
+      ]
+    },
+    {
+      "id": "s4",
+      "desc": "Open the rename field for the selected file",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "F2"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "desc": "Replace the name with {new_name} and confirm",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "A"
+          ]
+        },
+        {
+          "type": "type",
+          "text": "{new_name}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Documents - Thunar"
+      }
+    }
+  ],
+  "task": "t1_rename",
+  "instruction": "Using the file manager (Thunar), rename the file report_draft.txt in the Documents folder to report_final.txt.",
+  "compile": {
+    "model": "claude-haiku-5-5",
+    "seconds": 15.02,
+    "input_tokens": 2,
+    "output_tokens": 3094,
+    "cache_read_tokens": 649,
+    "cache_write_tokens": 16095,
+    "trace_calls": 10
+  }
+}

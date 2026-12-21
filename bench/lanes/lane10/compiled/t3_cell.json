@@ -1,0 +1,242 @@
+{
+  "params": {
+    "file": "sales.xlsx",
+    "cell": "B5",
+    "value": "4200"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "desc": "Launch the desktop file list or app menu entry that the run clicked first (opens the Documents path).",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "click_call": 2,
+      "click_xy": [
+        67,
+        175
+      ],
+      "post": {
+        "window": "Documents"
+      },
+      "template": "templates/s1.png",
+      "template_origin": [
+        27,
+        155
+      ]
+    },
+    {
+      "id": "s2",
+      "desc": "Click the second entry on the way to {file}.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "click_call": 3,
+      "click_xy": [
+        300,
+        165
+      ],
+      "post": {
+        "window": "Documents"
+      },
+      "template": "templates/s2.png",
+      "template_origin": [
+        260,
+        145
+      ]
+    },
+    {
+      "id": "s3",
+      "desc": "Open {file}; the trace shows LibreOffice Calc window 'sales.xlsx — LibreOffice Calc' appearing.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "click_call": 4,
+      "click_xy": [
+        226,
+        250
+      ],
+      "post": {
+        "window": "sales.xlsx"
+      },
+      "template": "templates/s3.png",
+      "template_origin": [
+        186,
+        230
+      ]
+    },
+    {
+      "id": "s4",
+      "desc": "Dismiss the 'Tip of the Day' dialog.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ESCAPE"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "sales.xlsx"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "desc": "Move the cursor to A1 so the cell position is known.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "HOME"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "desc": "Move down four rows to row 5.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "DOWN"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "DOWN"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "DOWN"
+          ]
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "DOWN"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "desc": "Move right one column to B5.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "RIGHT"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "desc": "Enter {value} into {cell}.",
+      "keys": [
+        {
+          "type": "type",
+          "text": "{value}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "desc": "Save with Ctrl+S to bring up the format dialog.",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "S"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Keep"
+      }
+    },
+    {
+      "id": "s10",
+      "desc": "Choose Keep Current Format (the default button in the dialog is 'Use Excel 2007-365!').",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    }
+  ],
+  "task": "t3_cell",
+  "instruction": "Open ~/Documents/sales.xlsx in LibreOffice Calc, set cell B5 to 4200, and save the file in xlsx format (Keep Current Format).",
+  "compile": {
+    "model": "claude-haiku-5-5",
+    "seconds": 17.01,
+    "input_tokens": 2,
+    "output_tokens": 3697,
+    "cache_read_tokens": 3312,
+    "cache_write_tokens": 14119,
+    "trace_calls": 12
+  }
+}

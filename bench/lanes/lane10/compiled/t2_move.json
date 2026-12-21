@@ -1,0 +1,173 @@
+{
+  "params": {
+    "source_dir": "~/Downloads",
+    "dest_dir": "~/Documents/Archive",
+    "pattern": "*.txt"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "desc": "Open the file manager from the desktop launcher used in the trace",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "click_call": 2,
+      "click_xy": [
+        67,
+        175
+      ],
+      "post": {
+        "window": "Thunar"
+      },
+      "template": "templates/s1.png",
+      "template_origin": [
+        27,
+        155
+      ]
+    },
+    {
+      "id": "s2",
+      "desc": "Go to the source folder by typing its path in the location bar",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "L"
+          ]
+        },
+        {
+          "type": "type",
+          "text": "{source_dir}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "Thunar"
+        }
+      ],
+      "post": {
+        "window": "Downloads"
+      }
+    },
+    {
+      "id": "s3",
+      "desc": "Select the .txt files by pattern (Edit > Select by Pattern)",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "S"
+          ]
+        },
+        {
+          "type": "type",
+          "text": "{pattern}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "desc": "Cut the selected files (move, not copy)",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "X"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "desc": "Go to the destination folder by typing its path in the location bar",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "L"
+          ]
+        },
+        {
+          "type": "type",
+          "text": "{dest_dir}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Archive"
+      }
+    },
+    {
+      "id": "s6",
+      "desc": "Paste the cut files into the Archive folder",
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "V"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Archive"
+      }
+    }
+  ],
+  "task": "t2_move",
+  "instruction": "Using the file manager, move the three .txt files in the Downloads folder into the Documents/Archive folder (not copy: Downloads should end up with no .txt files).",
+  "compile": {
+    "model": "claude-haiku-5-5",
+    "seconds": 19.1,
+    "input_tokens": 2,
+    "output_tokens": 4146,
+    "cache_read_tokens": 3312,
+    "cache_write_tokens": 14064,
+    "trace_calls": 11
+  }
+}

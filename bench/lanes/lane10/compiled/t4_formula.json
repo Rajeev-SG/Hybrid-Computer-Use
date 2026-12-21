@@ -1,0 +1,250 @@
+{
+  "params": {
+    "file_name": "sales.xlsx",
+    "cell": "B6",
+    "formula": "=SUM(B2:B4)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "desc": "Launch LibreOffice Calc from the desktop launcher icon",
+      "click_call": 3,
+      "click_xy": [
+        68,
+        175
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Documents"
+      },
+      "template": "templates/s1.png",
+      "template_origin": [
+        28,
+        155
+      ]
+    },
+    {
+      "id": "s2",
+      "desc": "Open the Documents folder in the file manager",
+      "click_call": 4,
+      "click_xy": [
+        300,
+        170
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "Documents"
+      },
+      "template": "templates/s2.png",
+      "template_origin": [
+        260,
+        150
+      ]
+    },
+    {
+      "id": "s3",
+      "desc": "Open {file_name} in LibreOffice Calc",
+      "click_call": 5,
+      "click_xy": [
+        226,
+        250
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "{file_name}"
+      },
+      "template": "templates/s3.png",
+      "template_origin": [
+        186,
+        230
+      ]
+    },
+    {
+      "id": "s4",
+      "desc": "Dismiss the Tip of the Day dialog",
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "Tip of the Day"
+        }
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ESCAPE"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "post": {
+        "window": "{file_name}"
+      }
+    },
+    {
+      "id": "s5",
+      "desc": "Move the cursor to cell {cell} using the Name Box",
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "{file_name}"
+        }
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "SHIFT",
+            "F5"
+          ]
+        },
+        {
+          "type": "type",
+          "text": "{cell}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "desc": "Enter the formula {formula} in the selected cell",
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "{file_name}"
+        }
+      ],
+      "keys": [
+        {
+          "type": "type",
+          "text": "{formula}"
+        },
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "desc": "Save the file with Ctrl+S",
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "{file_name}"
+        }
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "CTRL",
+            "S"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "desc": "Confirm Keep Current Format (Use Excel 2007-365 format) in the save dialog",
+      "ax_act": [
+        {
+          "type": "activate",
+          "title": "{file_name}"
+        }
+      ],
+      "keys": [
+        {
+          "type": "keypress",
+          "keys": [
+            "ENTER"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    }
+  ],
+  "task": "t4_formula",
+  "instruction": "Open ~/Documents/sales.xlsx in LibreOffice Calc, enter the formula =SUM(B2:B4) in cell B6, and save the file in xlsx format (Keep Current Format).",
+  "compile": {
+    "model": "claude-haiku-5-5",
+    "seconds": 25.44,
+    "input_tokens": 2,
+    "output_tokens": 5697,
+    "cache_read_tokens": 3312,
+    "cache_write_tokens": 14653,
+    "trace_calls": 14
+  }
+}

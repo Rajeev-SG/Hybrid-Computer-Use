@@ -7,7 +7,6 @@
                 tools of `computer-use mcp`, which runs as an MCP child inside the container.
 --model replay  the tool calls recorded from the first passing claude run of each task are
                 sent to the same server with no model, so the runtime stages are measured alone.
---model replay-tiered  the lane 10 compiled workflows through the tiered resolver (AX, route, visual, model).
 --model replay-ax  the lane 10 replay: the annotated recordings in bench/lanes/lane10/recordings.
                 Every click target is re-resolved through the live AX tree before it is clicked, and
                 a step with no AX target fails instead of clicking recorded coordinates.
@@ -38,7 +37,6 @@ REPO = REALRUN.parent.parent
 TASKS = json.loads((REALRUN / "tasks.json").read_text(encoding="utf-8"))
 RECORDINGS = REALRUN / "recordings"
 LANE10_RECORDINGS = REPO / "bench" / "lanes" / "lane10" / "recordings"
-LANE10_WORKFLOWS = REPO / "bench" / "lanes" / "lane10" / "workflows"
 MODEL_ID = "claude-haiku-5-5"
 # "computer-use" is a reserved MCP server name in the Claude CLI, so the server is registered as "hcu".
 TOOL_NAMES = ["mcp__hcu__AX", "mcp__hcu__GUI"]
@@ -390,54 +388,6 @@ def run_replay_ax(container: str, calls: list[dict]) -> dict:
     }
 
 
-def run_replay_tiered(container: str, steps: list[dict]) -> dict:
-    """Run a compiled lane 10 workflow through the tiered resolver (bench/lanes/lane10/tiered.py)."""
-    import sys
-    sys.path.insert(0, str(REPO))
-    sys.path.insert(0, str(REALRUN.parent / "lanes" / "lane10"))
-    from tiered import run_workflow
-    from desktop_ax import image_size_from
-
-    t_start = time.perf_counter()
-    mcp = Mcp(container)
-    t_init = time.perf_counter()
-
-    def mcp_call(name, args):
-        reply = mcp.call({"jsonrpc": "2.0", "id": mcp._next(), "method": "tools/call",
-                          "params": {"name": name, "arguments": args}})
-        result = reply.get("result", {})
-        text = " ".join(t.get("text", "") for t in result.get("content", []) if t.get("type") == "text")
-        return (not result.get("isError") and '"ok":false' not in text), text
-
-    try:
-        image = image_size_from(mcp_call("GUI", {"actions": [{"type": "screenshot"}]})[1]) or (1229, 768)
-        outcomes, _ = run_workflow(container, mcp_call, image, steps)
-    finally:
-        mcp.close()
-    t_end = time.perf_counter()
-    tiers: dict[str, int] = {}
-    for o in outcomes:
-        if o.ok:
-            tiers[o.tier] = tiers.get(o.tier, 0) + 1
-    failed = [o for o in outcomes if not o.ok]
-    error = None
-    if failed:
-        error = f"step {steps[failed[0].index].get('id')}: {failed[0].detail}"
-    elif len(outcomes) < len(steps):
-        error = "workflow ended early"
-    return {
-        "stages_ms": {"startup": (t_init - t_start) * 1000, "model_call": 0.0,
-                      "tool_observe": 0.0, "tool_act": (t_end - t_init) * 1000, "teardown": 0.0},
-        "wall_ms": (t_end - t_start) * 1000,
-        "turns": [],
-        "tool_calls": [{"name": steps[o.index].get("id", ""), "observe": False, "ms": 0.0,
-                        "is_error": not o.ok, "tier": o.tier, "tried": list(o.tried)} for o in outcomes],
-        "result": None,
-        "error": error,
-        "replay": {"steps": len(steps), "ok_steps": sum(o.ok for o in outcomes), "tiers": tiers},
-    }
-
-
 def summarise(runs: list[dict]) -> dict:
     by_task: dict[str, list[dict]] = {}
     for run in runs:
@@ -465,7 +415,7 @@ def summarise(runs: list[dict]) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["claude", "replay", "replay-ax", "replay-tiered"], default="claude")
+    parser.add_argument("--model", choices=["claude", "replay", "replay-ax"], default="claude")
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--tasks", default="all")
     parser.add_argument("--container", default="hcu-real-m5")
@@ -482,8 +432,6 @@ def main() -> int:
         recording = RECORDINGS / f"{task['id']}.json"
         if args.model == "replay-ax":
             recording = LANE10_RECORDINGS / f"{task['id']}.json"
-        if args.model == "replay-tiered":
-            recording = LANE10_WORKFLOWS / f"{task['id']}.json"
         if args.model.startswith("replay") and not recording.exists():
             print(f"{task['id']}: no recording yet (run --model claude first)")
             continue
@@ -493,8 +441,6 @@ def main() -> int:
                 got = run_claude(args.container, task)
             elif args.model == "replay-ax":
                 got = run_replay_ax(args.container, json.loads(recording.read_text())["tool_calls"])
-            elif args.model == "replay-tiered":
-                got = run_replay_tiered(args.container, json.loads(recording.read_text())["steps"])
             else:
                 got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"])
             check, eval_ms = eval_task(args.container, task["id"])
