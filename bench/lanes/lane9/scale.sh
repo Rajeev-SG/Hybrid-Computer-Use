@@ -8,6 +8,7 @@
 #   DESK_CPUS   --cpus per container (default 3)
 #   DESK_MEM    --memory per container (default 4g)
 #   DOCKER_HOST, PATH: set these to reach a Docker other than the local one
+#   RUN_TAG     suffix for the results directory, so repeated batches do not share one
 #   SLOT_LOCK_PREFIX  slot lock file prefix (default /tmp/hcu-slot); use another prefix when two arms
 #                     run on the same machine at once
 #
@@ -23,7 +24,7 @@ DESK_MEM="${DESK_MEM:-4g}"
 repo="$(cd "$(dirname "$0")/../../.." && pwd)"
 base="$repo/bench/lanes/lane9/results"
 [ "$MACHINE" = "mac-m5" ] || base="$base/$MACHINE"
-out="$base/$mode-k$k-reps$reps"
+out="$base/$mode-k$k-reps$reps${RUN_TAG:+-$RUN_TAG}"
 mkdir -p "$out"
 cd "$repo"
 if [ -x /usr/bin/lockf ]; then

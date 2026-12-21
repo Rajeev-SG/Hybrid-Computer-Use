@@ -73,3 +73,20 @@ The mac-intel `claude` CLI is not signed in, and its keychain cannot be unlocked
 - The VM disk, SSH key and cloud-init seed are in `~/desktop-vm` on mac-intel. `bench/lanes/lane9/mac-intel-vm.sh start|stop|status|build` boots and stops it and rebuilds the image. The repo copy used on mac-intel is `~/hcu-lane9`.
 - The mac-m5 Docker route is `~/.config/hcu-lane9/` (the SSH config, a `ssh` wrapper for the Docker CLI, and a copy of the VM key). `scale.sh` takes `MACHINE`, `IMAGE`, `DESK_CPUS`, `DESK_MEM`, `SLOT_LOCK_PREFIX` and `DOCKER_HOST`.
 - Limits: the VM has 4 vCPU and 3 GiB, shared with a CI VM that has 6 vCPU on a 4-core host. Replay runs failed twice at start (one slot lost in the 2-slot batch, one in the 4-slot batch), with the Docker exec or MCP pipe broken. The cause was not found. The VM is powered down after the runs, and `mac-intel-vm.sh start` brings it back.
+
+## Final window (harness crash fixed, arms run back to back)
+
+This replaces the combined-window numbers above. Those are superseded because the mac-m5 arm crashed and other jobs ran on mac-m5. All arms use the six frozen tasks, 3 reps per slot, claude-haiku-5-5 through the mac-m5 CLI login, and the same harness commit. Load was recorded from `uptime` at the start and end of each arm.
+
+| Arm | Machine | Slots | Runs | Batch wall | Tasks/min | Success | Median run wall | Load (1 min) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A, alone | mac-m5 | 4 | 72 | 635 s | 6.80 | 72/72 | 31.1 s | 3.0 to 3.3 |
+| B, with C | mac-m5 | 4 | 72 | 704 s | 6.14 | 72/72 | 31.3 s | 5.2 to 5.4 |
+| C, with B | mac-intel (2 vCPU and 1 GiB per slot) | 3 | 54 | 1025 s | 3.16 | 54/54 | 44.1 s | 4.8 to 5.3 |
+| D, alone | mac-m5 | 6 | 108 | 624 s | 10.38 | 108/108 | 31.2 s | 2.7 to 3.4 |
+
+- Arms B and C overlapped for the first 704 s. Together they completed 126 runs in the 1025 s span, which is 7.4 tasks/min. That figure is a span figure, not a steady-state rate, because mac-intel ran alone for the last 321 s.
+- mac-m5 scaling, alone: 6 slots against 4 slots is 1.53x. Linear is 1.5x. 4 slots alone against 1 slot (earlier, same day) was 3.7x at 4 slots.
+- mac-intel per task is slower than mac-m5 (median 44 s against 31 s, about 1.4x). Its 3 slots run at 3.2 tasks/min, against 6.1 tasks/min on mac-m5 at 4 slots in the same window.
+- Run A's `batch.txt` and per-slot logs were overwritten when arm B reused its results tag. Run A's JSON is kept, and its 635 s batch time is taken from the run's own output. This is the only record problem found in the window.
+- Power: the mac-intel VM is powered down again after arm C.
