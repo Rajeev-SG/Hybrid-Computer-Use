@@ -13,6 +13,8 @@ from .foundation import (
     GUI_QUIESCENT_MIN_SAMPLES,
     GUI_QUIESCENT_MIN_SECONDS,
     GUI_SETTLE_POLL_SECONDS,
+    GUI_WAIT_MATERIAL_CHANGE_PERCENT,
+    GUI_WAIT_MIN_SECONDS,
     PIXEL_DIFF_STRIDE,
     PIXEL_DIFF_THRESHOLD,
     OperationFailure,
@@ -111,6 +113,70 @@ def wait_for_gui_settle(bounds, settle_ms, clock=None, sleep=None):
             }
         if current is not None:
             previous = current
+
+
+def wait_for_gui_wait(bounds, seconds, clock=None, sleep=None):
+    """Run one wait action: return once the desktop changed and then held still.
+
+    The wait ends early when a material change (see GUI_WAIT_MATERIAL_CHANGE_PERCENT)
+    is followed by the same quiescence run that wait_for_gui_settle requires, and
+    not before GUI_WAIT_MIN_SECONDS. A desktop that never changes is waited for in
+    full, as the fixed wait was.
+    Returns the stable run in the wait_for_gui_settle shape, or stable=False.
+    """
+    if clock is None:
+        clock = time.monotonic
+    if sleep is None:
+        sleep = time.sleep
+    previous = capture_window_pixels(bounds)
+    if previous is None:
+        # Nothing to watch: the caller runs the fixed wait instead.
+        return {"stable": False, "polls": 0, "unavailable": True}
+    start = clock()
+    changed = False
+    stable_samples = 1
+    stable_started_at = start
+    polls = 0
+    while True:
+        now = clock()
+        elapsed_seconds = max(0.0, now - start)
+        if elapsed_seconds >= seconds:
+            return {"stable": False, "elapsed_s": elapsed_seconds, "polls": polls,
+                    "timed_out": True}
+        sleep(min(GUI_SETTLE_POLL_SECONDS, max(0.0, seconds - elapsed_seconds)))
+        current = capture_window_pixels(bounds)
+        sampled_at = clock()
+        polls += 1
+        if current is None:
+            stable_samples = 0
+            stable_started_at = sampled_at
+            continue
+        if pixel_buffers_identical(previous, current) is True:
+            stable_samples += 1
+        else:
+            change = pixel_change(previous, current)
+            if change and (change.get("resized")
+                           or change["percent"] >= GUI_WAIT_MATERIAL_CHANGE_PERCENT):
+                changed = True
+            stable_started_at = sampled_at
+            stable_samples = 1
+        stable_for = sampled_at - stable_started_at if stable_samples else 0.0
+        if (
+            changed
+            and sampled_at - start + 1e-9 >= GUI_WAIT_MIN_SECONDS
+            and stable_samples >= GUI_QUIESCENT_MIN_SAMPLES
+            and stable_for + 1e-9 >= GUI_QUIESCENT_MIN_SECONDS
+        ):
+            return {
+                "stable": True,
+                "elapsed_ms": int(round((sampled_at - start) * 1000)),
+                "elapsed_s": max(0.0, sampled_at - start),
+                "polls": polls,
+                "pixels": current,
+                "stable_samples": stable_samples,
+                "stable_for_ms": int(round(stable_for * 1000)),
+            }
+        previous = current
 
 
 def gui_settle_note(result):
@@ -604,6 +670,9 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
     dispatched = 0
     input_actions_dispatched = 0
     pointer_settle_credit = None
+    # The stable run of the last wait that saw the desktop settle. Input clears it;
+    # a later wait then has nothing new to wait for, and the trailing settle reuses it.
+    settled_wait = None
     for index, action in enumerate(validated):
         action_type = action["type"]
         try:
@@ -647,14 +716,26 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 )
                 if remaining:
                     time.sleep(remaining)
-            execute_gui_action(action)
+            waited = 0.0
+            if action_type == "wait" and settled_wait is None:
+                wait_result = wait_for_gui_wait(bounds, action["seconds"])
+                if wait_result.get("unavailable"):
+                    execute_gui_action(action)
+                    waited = action["seconds"]
+                else:
+                    waited = wait_result.get("elapsed_s", 0.0)
+                    if wait_result.get("stable"):
+                        settled_wait = wait_result
+            elif action_type != "wait":
+                execute_gui_action(action)
+                settled_wait = None
             dispatched += 1
             if action_type in GUI_INPUT_ACTION_TYPES:
                 input_actions_dispatched += 1
             if action_type in GUI_POINTER_ACTION_TYPES:
                 pointer_settle_credit = 0.0
             elif action_type == "wait" and pointer_settle_credit is not None:
-                pointer_settle_credit += action["seconds"]
+                pointer_settle_credit += waited
             elif action_type in GUI_KEYBOARD_ACTION_TYPES:
                 pointer_settle_credit = None
             if (
@@ -699,17 +780,20 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 "snapshot": error_snapshot,
             }
     try:
-        settle_result = (
-            wait_for_gui_settle(bounds, settle_ms)
-            if not observation_only
-            else {
+        if observation_only:
+            settle_result = {
                 "stable": False,
                 "elapsed_ms": 0,
                 "polls": 0,
                 "skipped": True,
                 "reason": "observation_only",
             }
-        )
+        elif settled_wait is not None and settle_ms > 0:
+            # A wait already held the desktop still after the last input; the final
+            # capture below still has to match that frame byte for byte.
+            settle_result = dict(settled_wait)
+        else:
+            settle_result = wait_for_gui_settle(bounds, settle_ms)
         final_capture = (
             current_capture if observation_only else capture_gui_snapshot())
         if not final_capture.has_image:

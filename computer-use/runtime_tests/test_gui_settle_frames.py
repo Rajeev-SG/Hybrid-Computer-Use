@@ -175,6 +175,127 @@ class GUISettleAndFrameGuardCases:
         self.assertEqual(result["reason"], "settle_ms_zero")
         self.assertIn("settle_ms=0", runtime.gui_settle_note(result))
 
+    def test_wait_ends_after_a_material_change_once_the_frame_holds_still(self):
+        before = {"data": bytes([0, 0, 0]), "stride": 3, "channels": 3,
+                  "width": 1, "height": 1}
+        after = {"data": bytes([255, 255, 255]), "stride": 3, "channels": 3,
+                 "width": 1, "height": 1}
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with mock.patch.object(
+                runtime, "capture_window_pixels",
+                side_effect=[before] + [after] * 6):
+            result = runtime.wait_for_gui_wait(
+                self.desktop, 1.0, clock=lambda: now[0], sleep=sleep)
+
+        # The stable run is complete at 0.4 s, but the wait keeps its 0.6 s floor.
+        self.assertTrue(result["stable"])
+        self.assertEqual(result["polls"], 6)
+        self.assertAlmostEqual(result["elapsed_s"], 0.6)
+        self.assertIs(result["pixels"], after)
+
+    def test_wait_without_a_change_runs_its_full_length(self):
+        frame = {"data": bytes([10, 20, 30]), "stride": 3, "channels": 3,
+                 "width": 1, "height": 1}
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with mock.patch.object(
+                runtime, "capture_window_pixels", return_value=frame):
+            result = runtime.wait_for_gui_wait(
+                self.desktop, 1.0, clock=lambda: now[0], sleep=sleep)
+
+        self.assertFalse(result["stable"])
+        self.assertTrue(result["timed_out"])
+        self.assertAlmostEqual(result["elapsed_s"], 1.0)
+
+    def test_wait_ignores_a_caret_sized_change(self):
+        import itertools
+        width, height = 640, 400
+        stride = width * 3
+        base = bytearray(stride * height)
+        caret = bytearray(base)
+        # One stride-8 sample point (the caret) differs: about 0.03% of sample points.
+        caret[80 * stride + 80 * 3] = 255
+        frames = [
+            {"data": bytes(base), "stride": stride, "channels": 3,
+             "width": width, "height": height},
+            {"data": bytes(caret), "stride": stride, "channels": 3,
+             "width": width, "height": height},
+        ]
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with mock.patch.object(
+                runtime, "capture_window_pixels",
+                side_effect=itertools.cycle(frames)):
+            result = runtime.wait_for_gui_wait(
+                self.desktop, 1.0, clock=lambda: now[0], sleep=sleep)
+
+        self.assertFalse(result["stable"])
+        self.assertTrue(result["timed_out"])
+
+    def test_wait_after_a_settled_wait_is_not_run_again(self):
+        pixels = {"data": bytes([0, 0, 0]), "stride": 3, "channels": 3,
+                  "width": 1, "height": 1}
+        settled = {"stable": True, "elapsed_ms": 400, "elapsed_s": 0.4, "polls": 4,
+                   "stable_samples": 4, "stable_for_ms": 300, "pixels": pixels}
+        with mock.patch.object(runtime, "desktop_bounds", return_value=self.desktop), \
+                mock.patch.object(runtime, "execute_gui_action") as execute, \
+                mock.patch.object(
+                    runtime, "wait_for_gui_wait", return_value=settled) as wait, \
+                mock.patch.object(runtime, "wait_for_gui_settle") as settle, \
+                patch_gui_capture(
+                    return_value={"frameId": "layout", "screenshotPngBase64": "png",
+                                  "pixels": pixels}):
+            response = runtime.perform_gui([
+                {"type": "click", "x": 1, "y": 2},
+                {"type": "wait"},
+                {"type": "wait"},
+            ], settle_ms=900)
+
+        wait.assert_called_once_with(self.desktop, 1.0)
+        settle.assert_not_called()
+        self.assertEqual(execute.call_count, 1)
+        self.assertTrue(response["ok"])
+        self.assertTrue(response["quiescent"])
+        self.assertEqual(response["dispatched"], 3)
+
+    def test_input_after_a_settled_wait_clears_the_reuse(self):
+        pixels = {"data": bytes([0, 0, 0]), "stride": 3, "channels": 3,
+                  "width": 1, "height": 1}
+        settled = {"stable": True, "elapsed_ms": 400, "elapsed_s": 0.4, "polls": 4,
+                   "stable_samples": 4, "stable_for_ms": 300, "pixels": pixels}
+        def validate(actions, *_args):
+            return [dict(action, seconds=1.0) if action["type"] == "wait" else action
+                    for action in actions], []
+
+        with mock.patch.object(runtime, "desktop_bounds", return_value=self.desktop), \
+                mock.patch.object(runtime, "validate_gui_actions", side_effect=validate), \
+                mock.patch.object(runtime, "execute_gui_action"), \
+                mock.patch.object(
+                    runtime, "wait_for_gui_wait", return_value=settled) as wait, \
+                mock.patch.object(runtime, "wait_for_gui_settle") as settle, \
+                patch_gui_capture(
+                    return_value={"frameId": "layout", "screenshotPngBase64": "png",
+                                  "pixels": pixels}):
+            runtime.perform_gui([
+                {"type": "click", "x": 1, "y": 2},
+                {"type": "wait"},
+                {"type": "keypress", "keys": ["ENTER"]},
+                {"type": "wait"},
+            ], settle_ms=900)
+
+        self.assertEqual(wait.call_count, 2)
+        settle.assert_not_called()
+
     def test_perform_gui_uses_builtin_settle_for_mutating_batch(self):
         pixels = {
             "data": bytes([0, 0, 0]),

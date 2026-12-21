@@ -124,6 +124,12 @@ GUI_ZOOM_MAX_SCALE = 4.0
 GUI_SETTLE_POLL_SECONDS = 0.1
 GUI_QUIESCENT_MIN_SAMPLES = 4
 GUI_QUIESCENT_MIN_SECONDS = 0.3
+# A wait action ends early only after the desktop changed by at least this share
+# of sample points; a blinking text caret changes well under this and does not count.
+GUI_WAIT_MATERIAL_CHANGE_PERCENT = 0.1
+# A wait action never ends before this long, even once the desktop has settled:
+# a dialog can pause for a few hundred ms between its first and final paint.
+GUI_WAIT_MIN_SECONDS = 0.6
 GUI_SNAPSHOT_LAYOUT_ATTEMPTS = 3
 GUI_MAX_LAYOUT_WINDOWS = 128
 MAX_CLICK_COUNT = 10
