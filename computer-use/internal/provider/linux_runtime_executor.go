@@ -303,6 +303,10 @@ func (worker *linuxProviderWorker) call(
 	request core.ProviderWireRequest,
 	timeout time.Duration,
 ) (*core.ProviderWireResponse, error) {
+	started := time.Now()
+	defer func() {
+		core.RecordProviderRoundTrip(request.RequestID, time.Since(started))
+	}()
 	payload, err := json.Marshal(request)
 	if err != nil {
 		return nil, err

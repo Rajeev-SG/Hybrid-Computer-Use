@@ -574,9 +574,12 @@ def capture_gui_snapshot(bounds=None):
     # cost A+1 layout queries. Identity is the coordinate frame id, which
     # ignores window titles: a title change cannot move a coordinate.
     before_layout = desktop_layout_state(bounds)
+    lap("gui.layout")
     for _ in range(GUI_SNAPSHOT_LAYOUT_ATTEMPTS):
         pixbuf = capture_gui_pixels(bounds)
+        lap("gui.capture_pixels")
         after_layout = desktop_layout_state(bounds)
+        lap("gui.layout")
         if (
             before_layout is not None
             and after_layout is not None
