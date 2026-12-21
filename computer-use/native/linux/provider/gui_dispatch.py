@@ -5,6 +5,8 @@ import time
 from .foundation import (
     GUI_FRAME_GUARDED_ACTION_TYPES,
     GUI_INPUT_ACTION_TYPES,
+    GUI_OPEN_MAX_SECONDS,
+    GUI_OPEN_WINDOW_SECONDS,
     GUI_KEYBOARD_ACTION_INTERVAL_SECONDS,
     GUI_KEYBOARD_ACTION_TYPES,
     GUI_KEYBOARD_MICRO_WAIT_MAX_SECONDS,
@@ -32,14 +34,17 @@ from .gui_input import (
     gui_wait_metrics,
     validate_gui_actions,
 )
-from .input_primitives import InputEmissionError
+from .input_primitives import InputEmissionError, request_window_activation
+from .launch import launch, open_command, window_showing_file
 from .phase_timing import lap
+from .readiness import UNCHANGED_LIMIT_SECONDS, wait_until_ready
 from .guard_shadow import shadow_layout_guard
 from .snapshot import capture_gui_snapshot
 from .desktop_layout import (
     desktop_bounds,
     desktop_layout_frame_id,
     desktop_layout_state,
+    x11_root_window_state,
 )
 
 
@@ -112,6 +117,36 @@ def wait_for_gui_settle(bounds, settle_ms, clock=None, sleep=None):
             }
         if current is not None:
             previous = current
+
+
+def open_and_wait(target, bounds):
+    """Open an application or path and wait until its window is ready for input.
+
+    The desktop entry is resolved first, so an unknown name fails before
+    anything starts. An application that only raises an existing window, or
+    that shows nothing new, is not waited for beyond GUI_OPEN_WINDOW_SECONDS
+    once the desktop is idle.
+    """
+    argv = open_command(target)
+    shown = window_showing_file(target)
+    before = x11_root_window_state()
+    reference = capture_window_pixels(bounds)
+    started = time.monotonic()
+    launch(argv)
+    if shown is not None:
+        request_window_activation(shown)
+
+    def window_appeared():
+        if time.monotonic() - started >= GUI_OPEN_WINDOW_SECONDS:
+            return True
+        now = x11_root_window_state()
+        return bool(before and now and (
+            now["windowIds"] - before["windowIds"]
+            or now["activeWindow"] != before["activeWindow"]))
+
+    return wait_until_ready(
+        bounds, GUI_OPEN_MAX_SECONDS, reference=reference, reacted=window_appeared,
+        unchanged_limit=GUI_OPEN_WINDOW_SECONDS)
 
 
 def gui_settle_note(result):
@@ -606,6 +641,12 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
     dispatched = 0
     input_actions_dispatched = 0
     pointer_settle_credit = None
+    # The frame before the last input: a wait compares against it, so a reaction
+    # that started while the input was still being sent counts.
+    before_input = None
+    # The last wait that saw the desktop come to rest, until the next input.
+    rested = None
+    waits_left_to_skip = 0
     for index, action in enumerate(validated):
         action_type = action["type"]
         try:
@@ -649,14 +690,46 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 )
                 if remaining:
                     time.sleep(remaining)
-            execute_gui_action(action)
+                lap("gui.input_barrier")
+            waited = 0.0
+            if action_type == "open":
+                result = open_and_wait(action["target"], bounds)
+                rested = result if result["ready"] else None
+                before_input = None
+                lap("gui.open")
+            elif action_type != "wait":
+                following = validated[index + 1]["type"] if index + 1 < len(validated) else None
+                if following == "wait":
+                    before_input = capture_window_pixels(bounds)
+                execute_gui_action(action)
+                rested = None
+                lap("gui.input")
+            elif waits_left_to_skip:
+                waits_left_to_skip -= 1
+            elif rested is None:
+                # Consecutive waits are one wait with their summed limit.
+                stacked = 1
+                while (index + stacked < len(validated)
+                       and validated[index + stacked]["type"] == "wait"):
+                    stacked += 1
+                waits_left_to_skip = stacked - 1
+                result = wait_until_ready(
+                    bounds, sum(item["seconds"] for item in validated[index:index + stacked]),
+                    reference=before_input,
+                    # A wait without input before it awaits something else, so
+                    # it keeps its full length.
+                    unchanged_limit=UNCHANGED_LIMIT_SECONDS if before_input else None)
+                waited = result["elapsed_s"]
+                if result["ready"]:
+                    rested = result
+                lap("gui.wait")
             dispatched += 1
             if action_type in GUI_INPUT_ACTION_TYPES:
                 input_actions_dispatched += 1
             if action_type in GUI_POINTER_ACTION_TYPES:
                 pointer_settle_credit = 0.0
             elif action_type == "wait" and pointer_settle_credit is not None:
-                pointer_settle_credit += action["seconds"]
+                pointer_settle_credit += waited
             elif action_type in GUI_KEYBOARD_ACTION_TYPES:
                 pointer_settle_credit = None
             if (
@@ -665,6 +738,7 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 and validated[index + 1]["type"] in GUI_INPUT_ACTION_TYPES
             ):
                 time.sleep(GUI_KEYBOARD_ACTION_INTERVAL_SECONDS)
+                lap("gui.input_pacing")
         except Exception as exc:
             explicit_partial = (
                 getattr(exc, "events_emitted", False)
@@ -700,19 +774,22 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 "quiescent": None,
                 "snapshot": error_snapshot,
             }
-    lap("gui.dispatch")
+    lap("gui.dispatch_tail")
     try:
-        settle_result = (
-            wait_for_gui_settle(bounds, settle_ms)
-            if not observation_only
-            else {
+        if observation_only:
+            settle_result = {
                 "stable": False,
                 "elapsed_ms": 0,
                 "polls": 0,
                 "skipped": True,
                 "reason": "observation_only",
             }
-        )
+        elif rested is not None and settle_ms > 0:
+            # Nothing was sent since a wait saw the desktop come to rest. The
+            # delivered frame must still match that frame byte for byte.
+            settle_result = rested["settle"]
+        else:
+            settle_result = wait_for_gui_settle(bounds, settle_ms)
         lap("gui.settle")
         final_capture = (
             current_capture if observation_only else capture_gui_snapshot())

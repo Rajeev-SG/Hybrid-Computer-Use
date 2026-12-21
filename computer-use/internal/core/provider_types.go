@@ -386,6 +386,8 @@ type ProviderDesktopAction struct {
 	// Region is a zoom rectangle [x0, y0, x1, y1] in pixels of the frame
 	// that the request's frame_id names.
 	Region []float64 `json:"region,omitempty"`
+	// Target is what an open action starts: an application name or a path.
+	Target string `json:"target,omitempty"`
 }
 
 type ProviderDesktopRequest struct {
@@ -632,6 +634,8 @@ func decodeProviderDesktopAction(item any, action *ProviderDesktopAction) error 
 			action.Keys, err = desktopStrings(key, raw)
 		case "path":
 			action.Path, err = desktopPath(raw)
+		case "target":
+			action.Target, err = desktopString(key, raw)
 		case "region":
 			action.Region, err = desktopNumbers(key, raw)
 		default:

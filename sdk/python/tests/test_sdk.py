@@ -34,7 +34,8 @@ WAIT_SUBJECTS = ("window", "query", "ref", "text", "settle")
 # Published items that the SDK reaches only through its generic calls
 # (act, gui, call), not through a dedicated helper.
 SDK_GENERIC_ONLY = {"gui:double_click", "gui:move", "gui:drag",
-                    "gui:scroll", "gui:type", "gui:keypress", "gui:wait"}
+                    "gui:scroll", "gui:type", "gui:keypress", "gui:wait",
+                    "gui:open"}
 
 
 def published_items(schema):

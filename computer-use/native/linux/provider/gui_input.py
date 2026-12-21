@@ -306,6 +306,11 @@ def validate_gui_action(action, bounds=None, native_bounds=None):
         parse_key("+".join(normalized["keys"]))
     elif action_type == "wait":
         normalized["seconds"] = 1.0
+    elif action_type == "open":
+        target = action.get("target")
+        if not isinstance(target, str) or not target.strip():
+            raise RuntimeError("gui open requires a target: an application name or a path")
+        normalized["target"] = target.strip()
     elif action_type == "zoom":
         region = action.get("region")
         if not isinstance(region, list) or len(region) != 4:

@@ -270,6 +270,7 @@ func (s *Service) callTool(
 	}()
 
 	s.syncSessionWithDesktop()
+	args = s.repairToolArguments(name, args)
 	result = s.dispatch(name, args)
 	if name != contract.PublicToolGUI {
 		result = result.withDefaultEvidenceScope(

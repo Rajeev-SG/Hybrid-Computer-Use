@@ -735,6 +735,13 @@ func validateProviderDesktopAction(action ProviderDesktopAction) error {
 		if hasPoint || action.Button != "" || hasInput {
 			return errors.New("wait does not accept action fields")
 		}
+	case "open":
+		if strings.TrimSpace(action.Target) == "" {
+			return errors.New("open requires a target")
+		}
+		if hasPoint || action.Button != "" || hasInput {
+			return errors.New("open contains fields for another action")
+		}
 	default:
 		return fmt.Errorf("unsupported action type %q", action.Type)
 	}
