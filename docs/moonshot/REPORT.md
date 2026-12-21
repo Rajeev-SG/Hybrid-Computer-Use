@@ -104,10 +104,11 @@ The scripts of these two checks are not kept in the repository, nor is the raw d
 
 ## Changes after the measurement
 
-Review found two cases in which the measured server could act on the wrong thing. Both are corrected, and neither occurs in the recorded runs, so the timings were not repeated:
+Review found three cases in which the measured server could act on the wrong thing. All are corrected. The first two do not occur in the recorded runs. The third adds no time when a window appears, and the recordings do not show how often none did. The timings were not repeated:
 
 - **A wait with a position or keys** was accepted as a plain wait. It is rejected again. No call in the 360 recorded runs has one, and every recorded `open` call is still read the same way.
 - **`open` raised a window whose title merely contained the file name**, so `notes.txt` could raise `meeting-notes.txt`. Now the title must give the folder too, and only one window may match. The text editor in the tasks shows the folder. LibreOffice does not, but no run opened a spreadsheet that was already open.
+- **`open` without a window** let the rest of the batch through, to whatever window was in front. The batch now stops there with an error that says no window appeared.
 
 ## Trade-offs
 
@@ -115,7 +116,7 @@ Review found two cases in which the measured server could act on the wrong thing
 - On a desktop with constant activity, the ready signal never comes and waits take their full time, as before.
 - Early waits and `open` work on Linux only. The macOS and Windows providers are unchanged.
 - The public tool contract grows by one action, and the tool descriptions and server instructions change. Results from before cannot be mixed with new evaluation runs.
-- `open` starts only installed desktop entries, including ones hidden from the menu, and the applications registered for a file type; it is not a shell. If no window appears within three seconds, the batch carries on, so input that follows can reach the window that was in front. It still lets the agent skip steps on screen, which matters when a task requires a particular way of doing something.
+- `open` starts only installed desktop entries, including ones hidden from the menu, and the applications registered for a file type; it is not a shell. If no window comes to the front, the batch stops before any later input and says so. An application that was already in front and shows nothing new is stopped the same way, which costs a turn. It still lets the agent skip steps on screen, which matters when a task requires a particular way of doing something.
 
 ## Tried and left out
 

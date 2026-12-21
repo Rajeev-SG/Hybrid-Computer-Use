@@ -179,6 +179,52 @@ class GuiWaitBatchTests(unittest.TestCase):
         settle.assert_called_once()
 
 
+class OpenBatchTests(unittest.TestCase):
+    bounds, pixels = GuiWaitBatchTests.bounds, GuiWaitBatchTests.pixels
+
+    def run_open(self, following, before, after, shown=None):
+        ready = {"ready": True, "elapsed_s": 3.0, "changed": False, "settle": {
+            "stable": True, "elapsed_ms": 3000, "polls": 60, "pixels": self.pixels,
+            "stable_samples": 60, "stable_for_ms": 3000}}
+        with mock.patch.object(runtime, "desktop_bounds", return_value=self.bounds), \
+                mock.patch.object(runtime, "parse_key", return_value=([], "ENTER")), \
+                mock.patch.object(runtime, "execute_gui_action") as execute, \
+                mock.patch.object(runtime, "open_command", return_value=["app"]), \
+                mock.patch.object(runtime, "launch"), \
+                mock.patch.object(runtime, "window_showing_file", return_value=shown), \
+                mock.patch.object(runtime, "request_window_activation"), \
+                mock.patch.object(runtime, "x11_root_window_state", side_effect=[before] + [after] * 9), \
+                mock.patch.object(runtime, "capture_window_pixels", return_value=self.pixels), \
+                mock.patch.object(runtime, "wait_until_ready", return_value=ready), \
+                patch_gui_capture(return_value={
+                    "frameId": "layout", "screenshotPngBase64": "png", "pixels": self.pixels}):
+            return runtime.perform_gui([{"type": "open", "target": "App"}, *following]), execute
+
+    old = {"windowIds": {"0x1", "0x2"}, "activeWindow": "0x1"}
+    enter = {"type": "keypress", "keys": ["ENTER"]}
+
+    def test_input_after_an_open_without_a_window_is_not_sent(self):
+        for following in ([self.enter], [{"type": "wait"}, self.enter]):
+            response, execute = self.run_open(following, self.old, self.old)
+            execute.assert_not_called()
+            self.assertFalse(response["ok"])
+            self.assertIn("no window came to the front", response["error"])
+            self.assertTrue(response["effect_unknown"])
+
+    def test_input_follows_a_window_that_came_to_the_front(self):
+        for after, shown in (({"windowIds": {"0x1", "0x2", "0x3"}, "activeWindow": "0x3"}, None),
+                             ({"windowIds": {"0x1", "0x2"}, "activeWindow": "0x2"}, None),
+                             (self.old, "0x00000001"),  # it already was in front
+                             (None, None)):  # no window list to judge by
+            response, execute = self.run_open([self.enter], self.old, after, shown)
+            self.assertTrue(response["ok"], response)
+            execute.assert_called_once()
+
+    def test_an_open_without_input_after_it_only_reports(self):
+        response, _ = self.run_open([{"type": "wait"}], self.old, self.old)
+        self.assertTrue(response["ok"], response)
+
+
 class Entry:
     def __init__(self, name, executable, identifier=None, shown=True, command=None):
         self.name, self.executable, self.shown = name, executable, shown

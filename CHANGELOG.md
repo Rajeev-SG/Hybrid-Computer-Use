@@ -7,6 +7,7 @@
   limit.
 - Linux GUI `open` starts an application by name, or opens a file, folder or
   URL with its default application, and returns when the window is ready.
+  When no window comes to the front, later input in the batch is not sent.
 - GUI and AX accept some calls that broke the schema but had one possible
   meaning, such as a screenshot at the end of an input batch or a `wait` with
   a duration. Repairs never add input or change the target of a step.

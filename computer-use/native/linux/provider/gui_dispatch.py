@@ -125,7 +125,8 @@ def open_and_wait(target, bounds):
     The desktop entry is resolved first, so an unknown name fails before
     anything starts. An application that only raises an existing window, or
     that shows nothing new, is not waited for beyond GUI_OPEN_WINDOW_SECONDS
-    once the desktop is idle.
+    once the desktop is idle. The result's "window" says whether one came to
+    the front.
     """
     argv = open_command(target)
     shown = window_showing_file(target)
@@ -137,16 +138,19 @@ def open_and_wait(target, bounds):
         request_window_activation(shown)
 
     def window_appeared():
-        if time.monotonic() - started >= GUI_OPEN_WINDOW_SECONDS:
-            return True
         now = x11_root_window_state()
-        return bool(before and now and (
+        # Without a window list there is no evidence against the window.
+        return not before or not now or bool(
             now["windowIds"] - before["windowIds"]
-            or now["activeWindow"] != before["activeWindow"]))
+            or now["activeWindow"] != before["activeWindow"]
+            or shown is not None and int(shown, 16) == int(str(now["activeWindow"] or "0"), 16))
 
-    return wait_until_ready(
-        bounds, GUI_OPEN_MAX_SECONDS, reference=reference, reacted=window_appeared,
+    result = wait_until_ready(
+        bounds, GUI_OPEN_MAX_SECONDS, reference=reference,
+        reacted=lambda: (time.monotonic() - started >= GUI_OPEN_WINDOW_SECONDS
+                         or window_appeared()),
         unchanged_limit=GUI_OPEN_WINDOW_SECONDS)
+    return {**result, "window": window_appeared()}
 
 
 def gui_settle_note(result):
@@ -697,6 +701,15 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 rested = result if result["ready"] else None
                 before_input = None
                 lap("gui.open")
+                if not result["window"] and any(
+                        item["type"] in GUI_INPUT_ACTION_TYPES for item in validated[index + 1:]):
+                    # The input after it was meant for that window and would
+                    # go to the one that was in front before.
+                    raise OperationFailure(
+                        "{!r} was started but no window came to the front, so the "
+                        "actions after it were not sent".format(action["target"]),
+                        failure_code="effect_unknown", failure_phase="readback",
+                        input_events_emitted=True)
             elif action_type != "wait":
                 following = validated[index + 1]["type"] if index + 1 < len(validated) else None
                 if following == "wait":
