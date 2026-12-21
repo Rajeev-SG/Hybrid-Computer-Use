@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Linux GUI `wait` ends once the desktop has reacted to the last input, its
+  pixels are still and no application is working. Its length stays the
+  limit.
+- Linux GUI `open` starts an application by name, or opens a file, folder or
+  URL with its default application, and returns when the window is ready.
+- GUI and AX accept some calls that broke the schema but had one possible
+  meaning, such as a screenshot at the end of an input batch or a `wait` with
+  a duration. Repairs never add input or change the target of a step.
+- Linux AX reads skip the items of closed menus and still report their
+  number. Reads of LibreOffice windows take about half the time.
+- An AX wait for a window title ends early when the application has opened a
+  dialog with another title.
 - Windows AX and GUI batches can type after mouse or keyboard actions when
   the receiving process has the provider's native architecture. The provider
   waits for the receiving thread to process earlier input. Missing

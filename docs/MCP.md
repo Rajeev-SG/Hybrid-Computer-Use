@@ -927,9 +927,16 @@ the GUI double-click shape, with coordinates from a fresh desktop screenshot.
 
 `GUI` takes an ordered `actions` array. A call with exactly one `screenshot`
 or `zoom` action observes. Any other call is an input batch of up to 64 `click`,
-`double_click`, `move`, `drag`, `scroll`, `type`, `keypress` and `wait`
-actions, and returns one final screenshot. `wait` is one second without an
-observation, at most 20 seconds per batch. `settle_ms` (default 800, at most
+`double_click`, `move`, `drag`, `scroll`, `type`, `keypress`, `open` and `wait`
+actions, and returns one final screenshot. `wait` is at most one second without
+an observation, at most 20 seconds per batch. On Linux, consecutive waits are
+one wait that ends early: once the desktop has changed since the last input,
+its pixels were still for 0.3 seconds and no application is working, or once
+nothing has changed for one idle second. A wait without input before it needs a
+change to end early. `open`, on Linux only, resolves `target` through the
+installed desktop entries and file associations, never as a command line. It
+takes an application name, path or URL and returns when the window is ready,
+after at most 10 seconds, which count toward the wait limit. `settle_ms` (default 800, at most
 3000) sets how long the final screenshot waits for visual stillness.
 
 Every provider scales the screenshot to fit within 1366x768, the size the

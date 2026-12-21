@@ -72,7 +72,7 @@ def prepare(container: str, arms: list[dict]) -> None:
     if dx(container, "pgrep -x xfwm4").returncode != 0:
         dx(container, "/usr/local/bin/start_desktop.sh", timeout=60)
     # XFCE draws its panel and desktop icons well after the window manager is up.
-    for _ in range(600):
+    for _ in range(3000):
         if dx(container, "pgrep -x xfdesktop && pgrep -x xfce4-panel").returncode == 0:
             break
     else:
@@ -100,6 +100,9 @@ def eval_task(container: str, task: dict) -> dict:
     try:
         return json.loads(out.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
+        if dx(container, "true").returncode != 0:
+            # Lost access to the Docker host is no task failure: stop instead of recording one.
+            raise RuntimeError(f"{container} is unreachable: {out.stderr[-200:]}") from None
         return {"pass": False, "detail": "check output unreadable: " + out.stderr[-200:]}
 
 
