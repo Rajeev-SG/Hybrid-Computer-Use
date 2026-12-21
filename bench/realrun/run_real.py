@@ -87,13 +87,13 @@ def prepare(container: str) -> dict:
 
 def reset_task(container: str) -> float:
     t0 = time.perf_counter()
-    dx(container, ["bash", "/bench/setup.sh"], timeout=120)
+    dx(container, ["bash", "-c", "source /tmp/session.env; bash /bench/setup.sh"], timeout=120)
     return (time.perf_counter() - t0) * 1000
 
 
 def eval_task(container: str, task_id: str) -> tuple[dict, float]:
     t0 = time.perf_counter()
-    out = dx(container, ["bash", "-c", f"python3 /bench/check.py {task_id}"], timeout=120)
+    out = dx(container, ["bash", "-c", f"source /tmp/session.env; python3 /bench/check.py {task_id}"], timeout=120)
     elapsed = (time.perf_counter() - t0) * 1000
     try:
         return json.loads(out.stdout.strip().splitlines()[-1]), elapsed
