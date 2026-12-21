@@ -82,8 +82,11 @@ windows: opened w5 "Insert Sheet" (dialog, focused)
   paragraph `r4` through paragraph `r5`, or the cell range between two cells;
   `"text"` selects one substring of `ref`. The result reports what is now
   selected; check it before applying the command.
-- Take a GUI screenshot when the question is visual or AX lacks a visible
-  element. Do not alternate screenshots and AX reads of an unchanged state.
+- Start with AX. Read the windows with `apps` or `observe`, and act on a
+  named control (button, menu item, field, checkbox, list row) by its ref
+  when AX lists it. Take a GUI screenshot when the question is visual, when
+  one `find` still lists no matching element, or when a target has no AX
+  ref. Do not alternate screenshots and AX reads of an unchanged state.
   An AX `observe:"full"` image is the same full-desktop GUI frame; plan GUI
   coordinates from it without another screenshot. A GUI `zoom`
   enlarges a frame region to read small text or icons; click with the frame

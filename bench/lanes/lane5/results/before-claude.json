@@ -1,0 +1,7259 @@
+{
+  "meta": {
+    "machine": "vps-oracle-arm64",
+    "runtime": "upstream computer-use MCP (repo HEAD) in a Linux x86-64 Ubuntu 24.04 desktop container",
+    "mode": "claude",
+    "model": "claude-haiku-5-5",
+    "system_prompt_sha256": "165c3b439280bba7f72db328d72a75ba10eaec1011a0213024a0a854040b81c6",
+    "tasks_sha256": "8bde8a795d9ec5452d9a62c12d41d9d117ce9c68f13fd9ce81e5430d9d4203a5",
+    "repo_rev": "60e24af",
+    "prepare": {
+      "desktop_started": false,
+      "warmup_attempts": 1,
+      "warmup_ok": true
+    }
+  },
+  "summary": {
+    "runs": 18,
+    "success": 18,
+    "median_wall_ms": 46656.9,
+    "mean_wall_ms": 43442.3,
+    "per_task": {
+      "t1_rename": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 25548.6,
+        "median_tool_calls": 10
+      },
+      "t2_move": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 46931.8,
+        "median_tool_calls": 21
+      },
+      "t3_cell": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 35208.5,
+        "median_tool_calls": 12
+      },
+      "t4_formula": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 64028.1,
+        "median_tool_calls": 16
+      },
+      "t5_setting": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 15456.2,
+        "median_tool_calls": 9
+      },
+      "t6_copypaste": {
+        "reps": 3,
+        "success": 3,
+        "median_wall_ms": 61844.2,
+        "median_tool_calls": 21
+      }
+    },
+    "stage_median_ms_per_run": {
+      "startup": 1485.09,
+      "model_call": 10051.85,
+      "tool_observe": 16429.22,
+      "tool_act": 60493.27,
+      "eval": 970.29,
+      "teardown": 233.45
+    },
+    "stage_share_pct_of_wall": {
+      "startup": 3.43,
+      "model_call": 20.01,
+      "tool_observe": 42.2,
+      "tool_act": 136.99,
+      "eval": 2.37,
+      "teardown": 0.57
+    },
+    "top3_stages_by_share": [
+      "tool_act",
+      "tool_observe",
+      "model_call"
+    ]
+  },
+  "runs": [
+    {
+      "task": "t1_rename",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "final exists, draft gone"
+      },
+      "error": null,
+      "reset_ms": 990.0,
+      "wall_ms": 23829.8,
+      "stages_ms": {
+        "startup": 1519.92,
+        "model_call": 3608.5,
+        "tool_observe": 18149.46,
+        "tool_act": 31615.25,
+        "teardown": 306.16,
+        "eval": 1298.09
+      },
+      "tool_call_count": 10,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2050.07183298585,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2256.023333000485,
+          "is_error": false,
+          "result_chars": 277977
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 744
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2500
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1542.5134159740992,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 744
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3368.835124972975,
+          "is_error": false,
+          "result_chars": 276968
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6603.676458995324,
+          "is_error": false,
+          "result_chars": 224028
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 6804.492875002325,
+          "is_error": false,
+          "result_chars": 251
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 300,
+                "y": 165
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6687.416208005743,
+          "is_error": false,
+          "result_chars": 227024
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 445,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "F2"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6712.810166995041,
+          "is_error": false,
+          "result_chars": 233316
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "report_final.txt"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6700.000750017352,
+          "is_error": false,
+          "result_chars": 227268
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w4",
+            "query": {
+              "name_contains": "report_"
+            }
+          },
+          "observe": true,
+          "ms": 7038.87262500939,
+          "is_error": false,
+          "result_chars": 753
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.07266699685715139,
+          "ms": 271.840917004738
+        },
+        {
+          "ttft_ms": 0.03875000402331352,
+          "ms": 455.8140420122072
+        },
+        {
+          "ttft_ms": 0.04112499300390482,
+          "ms": 205.98724999581464
+        },
+        {
+          "ttft_ms": 119.51700001372956,
+          "ms": 650.7397920067888
+        },
+        {
+          "ttft_ms": 0.037124991649761796,
+          "ms": 368.1790000118781
+        },
+        {
+          "ttft_ms": 124.03604201972485,
+          "ms": 465.2601669949945
+        },
+        {
+          "ttft_ms": 0.08587498450651765,
+          "ms": 776.7954169830773
+        },
+        {
+          "ttft_ms": 0.06649998249486089,
+          "ms": 413.8833329780027
+        }
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 16474,
+        "cache_read_input_tokens": 99405,
+        "output_tokens": 1259
+      },
+      "final_text_tail": " now shows `report_final.txt` (19 bytes, plain text document) and no longer shows `report_draft.txt`. The other files, `notes.txt`, `sales.xlsx` and the `Archive` folder, are unchanged.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t1_rename",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "final exists, draft gone"
+      },
+      "error": null,
+      "reset_ms": 1775.3,
+      "wall_ms": 27267.1,
+      "stages_ms": {
+        "startup": 1568.56,
+        "model_call": 4381.55,
+        "tool_observe": 18298.41,
+        "tool_act": 37471.32,
+        "teardown": 305.83,
+        "eval": 1268.18
+      },
+      "tool_call_count": 11,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2172.3073750035837,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2498.400040989509,
+          "is_error": false,
+          "result_chars": 277977
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1682.9094580025412,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3345.184625010006,
+          "is_error": false,
+          "result_chars": 276968
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6535.695625003427,
+          "is_error": false,
+          "result_chars": 224028
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 6654.8086250259075,
+          "is_error": false,
+          "result_chars": 251
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 300,
+                "y": 165
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6205.01216701814,
+          "is_error": false,
+          "result_chars": 224040
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 300,
+                "y": 160
+              },
+              {
+                "type": "click",
+                "x": 300,
+                "y": 160
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6373.652750015026,
+          "is_error": false,
+          "result_chars": 227024
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 445,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "F2"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6709.663167013787,
+          "is_error": false,
+          "result_chars": 233316
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "report_final.txt"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6619.20120799914,
+          "is_error": false,
+          "result_chars": 227268
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w4",
+            "query": {
+              "name_contains": "report"
+            }
+          },
+          "observe": true,
+          "ms": 6972.892582998611,
+          "is_error": false,
+          "result_chars": 752
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.02762500662356615,
+          "ms": 295.6090419902466
+        },
+        {
+          "ttft_ms": 242.86108399974182,
+          "ms": 536.0987919848412
+        },
+        {
+          "ttft_ms": 0.07429198012687266,
+          "ms": 200.7270839822013
+        },
+        {
+          "ttft_ms": 229.49037500075065,
+          "ms": 793.5167499817908
+        },
+        {
+          "ttft_ms": 0.06758299423381686,
+          "ms": 328.39816698106006
+        },
+        {
+          "ttft_ms": 0.05670799873769283,
+          "ms": 410.24283299339004
+        },
+        {
+          "ttft_ms": 55.834292026702315,
+          "ms": 501.56191701535136
+        },
+        {
+          "ttft_ms": 0.058792007621377707,
+          "ms": 843.6634590034373
+        },
+        {
+          "ttft_ms": 0.05554201197810471,
+          "ms": 471.7352919979021
+        }
+      ],
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 12506,
+        "cache_read_input_tokens": 124691,
+        "output_tokens": 1402
+      },
+      "final_text_tail": "ts listing now shows `report_final.txt` (19 bytes, plain text document), and `report_draft.txt` is no longer there. The other files (`Archive`, `notes.txt`, `sales.xlsx`) are unchanged.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t1_rename",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "final exists, draft gone"
+      },
+      "error": null,
+      "reset_ms": 1014.1,
+      "wall_ms": 25548.6,
+      "stages_ms": {
+        "startup": 1492.27,
+        "model_call": 3888.6,
+        "tool_observe": 14708.98,
+        "tool_act": 33722.36,
+        "teardown": 406.73,
+        "eval": 1003.53
+      },
+      "tool_call_count": 10,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2016.107874980662,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2227.0836669777054,
+          "is_error": false,
+          "result_chars": 278017
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 744
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2500
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1554.990166972857,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 744
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3570.0797500030603,
+          "is_error": false,
+          "result_chars": 276964
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 3710.804417001782,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7731.00945801707,
+          "is_error": false,
+          "result_chars": 223940
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 300,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7486.926957994001,
+          "is_error": false,
+          "result_chars": 226952
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 445,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "F2"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6717.053375003161,
+          "is_error": false,
+          "result_chars": 233332
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "report_final.txt"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6662.302499986254,
+          "is_error": false,
+          "result_chars": 227408
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w3",
+            "query": {
+              "name_contains": "report"
+            }
+          },
+          "observe": true,
+          "ms": 6754.980166995665,
+          "is_error": false,
+          "result_chars": 260
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.06375001976266503,
+          "ms": 269.7399580210913
+        },
+        {
+          "ttft_ms": 0.0551670091226697,
+          "ms": 409.8161669971887
+        },
+        {
+          "ttft_ms": 0.06166700040921569,
+          "ms": 351.6597499838099
+        },
+        {
+          "ttft_ms": 139.67224999214523,
+          "ms": 777.6069999963511
+        },
+        {
+          "ttft_ms": 0.03566697705537081,
+          "ms": 394.6826249884907
+        },
+        {
+          "ttft_ms": 103.50158298388124,
+          "ms": 477.5615000107791
+        },
+        {
+          "ttft_ms": 0.062332983361557126,
+          "ms": 775.6932500051335
+        },
+        {
+          "ttft_ms": 0.0925410131458193,
+          "ms": 431.83870799839497
+        }
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 10797,
+        "cache_read_input_tokens": 105300,
+        "output_tokens": 1289
+      },
+      "final_text_tail": "ent/Documents using Thunar. The file list now shows report_final.txt, the original name is gone, and the file is still 19 bytes. I did not check the file on disk beyond the Thunar view.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t2_move",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "archive=['alpha.txt', 'beta.txt', 'gamma.txt']"
+      },
+      "error": null,
+      "reset_ms": 1010.7,
+      "wall_ms": 70136.9,
+      "stages_ms": {
+        "startup": 1434.64,
+        "model_call": 14680.43,
+        "tool_observe": 8192.53,
+        "tool_act": 144295.73,
+        "teardown": 183.44,
+        "eval": 1260.6
+      },
+      "tool_call_count": 20,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2114.2995419795625,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2320.8905419742223,
+          "is_error": false,
+          "result_chars": 278017
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 67,
+                "y": 175
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1500
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1658.2581250113435,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 67,
+                "y": 175
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3565.281707997201,
+          "is_error": false,
+          "result_chars": 270104
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6631.866415991681,
+          "is_error": false,
+          "result_chars": 277052
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6464.6959170058835,
+          "is_error": false,
+          "result_chars": 223940
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 387,
+                "y": 160
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6367.632541980129,
+          "is_error": false,
+          "result_chars": 224020
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w3",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6675.197208998725,
+          "is_error": false,
+          "result_chars": 2882
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 3757.3388339951634,
+          "is_error": false,
+          "result_chars": 371844
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w5",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Downloads/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5159.868125017965,
+          "is_error": false,
+          "result_chars": 1100
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6736.970958008897,
+          "is_error": false,
+          "result_chars": 375261
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w5",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "H"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 13567.79466700391,
+          "is_error": true,
+          "result_chars": 1201
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 15139.19120898936,
+          "is_error": false,
+          "result_chars": 375261
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w5",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Documents/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 12699.366415996337,
+          "is_error": false,
+          "result_chars": 948
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 14562.082125019515,
+          "is_error": false,
+          "result_chars": 382265
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Downloads/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 10173.659583000699,
+          "is_error": false,
+          "result_chars": 2452
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 11748.432958003832,
+          "is_error": false,
+          "result_chars": 381733
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 400,
+                "y": 350
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "X"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 9172.094459005166,
+          "is_error": false,
+          "result_chars": 382995
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 900,
+                "y": 300
+              },
+              {
+                "type": "click",
+                "x": 830,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6894.80462501524,
+          "is_error": false,
+          "result_chars": 369351
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1000,
+                "y": 300
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7078.5288749902975,
+          "is_error": false,
+          "result_chars": 370495
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 149.30062502389774,
+          "ms": 417.6591669966001
+        },
+        {
+          "ttft_ms": 0.05874998169019818,
+          "ms": 435.71374999010004
+        },
+        {
+          "ttft_ms": 0.031208997825160623,
+          "ms": 195.4695839958731
+        },
+        {
+          "ttft_ms": 309.7676249744836,
+          "ms": 521.9371659914032
+        },
+        {
+          "ttft_ms": 185.3571250103414,
+          "ms": 371.277166006621
+        },
+        {
+          "ttft_ms": 0.1413749996572733,
+          "ms": 347.1410409838427
+        },
+        {
+          "ttft_ms": 271.5816249838099,
+          "ms": 719.7975830058567
+        },
+        {
+          "ttft_ms": 179.73779200110584,
+          "ms": 411.7925419996027
+        },
+        {
+          "ttft_ms": 243.7462089874316,
+          "ms": 1397.7992500003893
+        },
+        {
+          "ttft_ms": 187.49166699126363,
+          "ms": 2059.5834589912556
+        },
+        {
+          "ttft_ms": 173.5674579977058,
+          "ms": 1211.8276249966584
+        },
+        {
+          "ttft_ms": 199.78095797705464,
+          "ms": 1961.6919159889221
+        },
+        {
+          "ttft_ms": 236.72595800599083,
+          "ms": 2023.4398749889806
+        },
+        {
+          "ttft_ms": 254.2272499995306,
+          "ms": 1062.353500019526
+        },
+        {
+          "ttft_ms": 235.6115840084385,
+          "ms": 635.4478340072092
+        },
+        {
+          "ttft_ms": 247.28491602581926,
+          "ms": 907.4959160061553
+        }
+      ],
+      "usage": {
+        "input_tokens": 32,
+        "cache_creation_input_tokens": 26663,
+        "cache_read_input_tokens": 316267,
+        "output_tokens": 4014
+      },
+      "final_text_tail": "than copied. The Archive folder already had some files in Documents, but Archive itself was empty before the move. I didn't touch notes.txt, report_draft.txt or sales.xlsx in Documents.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t2_move",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "archive=['alpha.txt', 'beta.txt', 'gamma.txt']"
+      },
+      "error": null,
+      "reset_ms": 992.7,
+      "wall_ms": 46931.8,
+      "stages_ms": {
+        "startup": 1420.81,
+        "model_call": 10680.34,
+        "tool_observe": 29178.45,
+        "tool_act": 64043.21,
+        "teardown": 195.43,
+        "eval": 948.75
+      },
+      "tool_call_count": 21,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2126.636958011659,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2333.729708014289,
+          "is_error": false,
+          "result_chars": 277997
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 736,
+                "y": 744
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1610.875666985521,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 736,
+                "y": 744
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3489.029958000174,
+          "is_error": false,
+          "result_chars": 276988
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6132.523832988227,
+          "is_error": false,
+          "result_chars": 236300
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 411,
+                "y": 250
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6141.431374999229,
+          "is_error": false,
+          "result_chars": 234300
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "app": "Thunar",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "tree"
+          },
+          "observe": false,
+          "ms": 3989.039292006055,
+          "is_error": true,
+          "result_chars": 496
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 762.9583330126479,
+          "is_error": false,
+          "result_chars": 251
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "tree"
+          },
+          "observe": false,
+          "ms": 3022.9852499905974,
+          "is_error": false,
+          "result_chars": 2337
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "zoom",
+                "region": [
+                  169,
+                  120,
+                  623,
+                  490
+                ]
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2929.8097499995492,
+          "is_error": false,
+          "result_chars": 33921
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Documents/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 4775.172790978104,
+          "is_error": false,
+          "result_chars": 598
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 4958.059124997817,
+          "is_error": false,
+          "result_chars": 226933
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Downloads/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 6695.671958994353,
+          "is_error": false,
+          "result_chars": 598
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              },
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6711.92429200164,
+          "is_error": true,
+          "result_chars": 292
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 3265.326583001297,
+          "is_error": false,
+          "result_chars": 223377
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 450,
+                "y": 380
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "X"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3366.132374998415,
+          "is_error": false,
+          "result_chars": 225292
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Documents/Archive/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 5691.466916992795,
+          "is_error": false,
+          "result_chars": 627
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 5190.283042000374,
+          "is_error": false,
+          "result_chars": 219333
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 400,
+                "y": 350
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5002.966041996842,
+          "is_error": false,
+          "result_chars": 225600
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Downloads/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 7413.991916022496,
+          "is_error": false,
+          "result_chars": 627
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 7611.650375009049,
+          "is_error": false,
+          "result_chars": 219205
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 167.22262499388307,
+          "ms": 439.2376659961883
+        },
+        {
+          "ttft_ms": 0.057416007621213794,
+          "ms": 429.3595000053756
+        },
+        {
+          "ttft_ms": 0.03583298530429602,
+          "ms": 199.8234170023352
+        },
+        {
+          "ttft_ms": 160.35104100592434,
+          "ms": 364.47295799735
+        },
+        {
+          "ttft_ms": 0.05791700095869601,
+          "ms": 339.88174999831244
+        },
+        {
+          "ttft_ms": 245.3964579908643,
+          "ms": 643.7428329954855
+        },
+        {
+          "ttft_ms": 0.059416983276605606,
+          "ms": 93.72224999242462
+        },
+        {
+          "ttft_ms": 0.038457976188510656,
+          "ms": 369.88849999033846
+        },
+        {
+          "ttft_ms": 316.2127090035938,
+          "ms": 369.17995900148526
+        },
+        {
+          "ttft_ms": 201.52999999118038,
+          "ms": 1935.541832994204
+        },
+        {
+          "ttft_ms": 213.4424580144696,
+          "ms": 1659.6004580205772
+        },
+        {
+          "ttft_ms": 0.059874990256503224,
+          "ms": 131.67829101439565
+        },
+        {
+          "ttft_ms": 228.08954201173037,
+          "ms": 1235.7849999971222
+        },
+        {
+          "ttft_ms": 163.47416600910947,
+          "ms": 685.7052910199855
+        },
+        {
+          "ttft_ms": 0.05933298962190747,
+          "ms": 415.54379198350944
+        },
+        {
+          "ttft_ms": 75.456334016053,
+          "ms": 951.5151670202613
+        },
+        {
+          "ttft_ms": 0.021709012798964977,
+          "ms": 415.66112500731833
+        }
+      ],
+      "usage": {
+        "input_tokens": 34,
+        "cache_creation_input_tokens": 21700,
+        "cache_read_input_tokens": 307423,
+        "output_tokens": 3403
+      },
+      "final_text_tail": "rchive using Thunar's cut and paste, so they were moved rather than copied.\n\nDownloads now shows 0 items, and Archive lists all three files (17 bytes total, matching the original size).\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t2_move",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "archive=['alpha.txt', 'beta.txt', 'gamma.txt']"
+      },
+      "error": null,
+      "reset_ms": 1002.8,
+      "wall_ms": 46382.0,
+      "stages_ms": {
+        "startup": 1489.22,
+        "model_call": 11838.48,
+        "tool_observe": 36821.28,
+        "tool_act": 56943.33,
+        "teardown": 236.57,
+        "eval": 980.32
+      },
+      "tool_call_count": 24,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 1995.3024160058703,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2202.599583019037,
+          "is_error": false,
+          "result_chars": 278021
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              },
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1450.1067920064088,
+          "is_error": true,
+          "result_chars": 292
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 744.58879098529,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 737,
+                "y": 745
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3348.5554160142783,
+          "is_error": false,
+          "result_chars": 277052
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 777,
+                "y": 560
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6501.193250005599,
+          "is_error": false,
+          "result_chars": 236420
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 6623.042332998011,
+          "is_error": false,
+          "result_chars": 251
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "click",
+                "query": {
+                  "role": "icon",
+                  "name_contains": "Downloads"
+                }
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "tree"
+          },
+          "observe": false,
+          "ms": 3975.900916993851,
+          "is_error": true,
+          "result_chars": 364
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w4",
+            "query": {
+              "name_contains": "Downloads"
+            }
+          },
+          "observe": true,
+          "ms": 1008.9250000019092,
+          "is_error": false,
+          "result_chars": 231
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 411,
+                "y": 250
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1989.2636660079006,
+          "is_error": false,
+          "result_chars": 234276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2147.110457997769,
+          "is_error": false,
+          "result_chars": 234125
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 411,
+                "y": 250
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2359.7437079879455,
+          "is_error": false,
+          "result_chars": 234277
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3833.89504099614,
+          "is_error": false,
+          "result_chars": 2318
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2976.6645840136334,
+          "is_error": false,
+          "result_chars": 223377
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 213,
+                "y": 160
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3279.9862920073792,
+          "is_error": false,
+          "result_chars": 224544
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "X"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 9835.167749988614,
+          "is_error": true,
+          "result_chars": 1000
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 8547.583415987901,
+          "is_error": false,
+          "result_chars": 224797
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Documents/Archive/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 4499.227291002171,
+          "is_error": false,
+          "result_chars": 594
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 4682.828999997582,
+          "is_error": false,
+          "result_chars": 219265
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 5515.717750007752,
+          "is_error": false,
+          "result_chars": 417
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5532.146500016097,
+          "is_error": true,
+          "result_chars": 292
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2376.254875009181,
+          "is_error": false,
+          "result_chars": 225493
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Downloads/"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 4077.8338749951217,
+          "is_error": false,
+          "result_chars": 596
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 4260.972249991028,
+          "is_error": false,
+          "result_chars": 219085
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.06925000343471766,
+          "ms": 271.9278330041561
+        },
+        {
+          "ttft_ms": 0.09879199205897748,
+          "ms": 433.4604589967057
+        },
+        {
+          "ttft_ms": 0.038708007195964456,
+          "ms": 199.36662499094382
+        },
+        {
+          "ttft_ms": 0.05412500468082726,
+          "ms": 201.61250000819564
+        },
+        {
+          "ttft_ms": 141.58204197883606,
+          "ms": 753.7163749802858
+        },
+        {
+          "ttft_ms": 0.06891699740663171,
+          "ms": 646.7924999888055
+        },
+        {
+          "ttft_ms": 0.03095899592153728,
+          "ms": 262.13883399032056
+        },
+        {
+          "ttft_ms": 117.66533300396986,
+          "ms": 625.6937500147615
+        },
+        {
+          "ttft_ms": 0.04108299617655575,
+          "ms": 310.80037500942126
+        },
+        {
+          "ttft_ms": 219.7499999892898,
+          "ms": 733.9694580005016
+        },
+        {
+          "ttft_ms": 0.05820899968966842,
+          "ms": 139.93941698572598
+        },
+        {
+          "ttft_ms": 168.7027910083998,
+          "ms": 2220.6157500040717
+        },
+        {
+          "ttft_ms": 195.69349999073893,
+          "ms": 801.8344169831835
+        },
+        {
+          "ttft_ms": 213.86454100138508,
+          "ms": 1525.6817499757744
+        },
+        {
+          "ttft_ms": 204.96062500751577,
+          "ms": 996.3893750100397
+        },
+        {
+          "ttft_ms": 0.03975001163780689,
+          "ms": 139.8381250037346
+        },
+        {
+          "ttft_ms": 149.53500000410713,
+          "ms": 1023.8923330034595
+        },
+        {
+          "ttft_ms": 0.056832999689504504,
+          "ms": 550.8100829902105
+        }
+      ],
+      "usage": {
+        "input_tokens": 36,
+        "cache_creation_input_tokens": 23721,
+        "cache_read_input_tokens": 339225,
+        "output_tokens": 3673
+      },
+      "final_text_tail": "o the files were moved rather than copied.\n\nDownloads now shows 0 items, and Archive lists all three files. The folder view is the only check I have; I didn't inspect the files on disk.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t3_cell",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B5=4200"
+      },
+      "error": null,
+      "reset_ms": 1003.9,
+      "wall_ms": 32463.7,
+      "stages_ms": {
+        "startup": 1472.89,
+        "model_call": 5269.49,
+        "tool_observe": 4438.75,
+        "tool_act": 46984.65,
+        "teardown": 180.82,
+        "eval": 969.3
+      },
+      "tool_call_count": 9,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2118.28587501077,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2320.4595830175094,
+          "is_error": false,
+          "result_chars": 278033
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 67,
+                "y": 175
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2030.8775000157766,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 67,
+                "y": 175
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3580.049999989569,
+          "is_error": false,
+          "result_chars": 238068
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 315,
+                "y": 255
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6185.033707995899,
+          "is_error": false,
+          "result_chars": 234336
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6100.365749996854,
+          "is_error": false,
+          "result_chars": 227072
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 226,
+                "y": 250
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8209.350707998965,
+          "is_error": false,
+          "result_chars": 243995
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "click",
+                "x": 65,
+                "y": 165
+              },
+              {
+                "type": "type",
+                "text": "B5"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "4200"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 11614.185000013094,
+          "is_error": false,
+          "result_chars": 264653
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 768,
+                "y": 510
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 9264.792292000493,
+          "is_error": false,
+          "result_chars": 191379
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 147.26033300394192,
+          "ms": 415.44433298986405
+        },
+        {
+          "ttft_ms": 289.45933299837634,
+          "ms": 1073.9897500025108
+        },
+        {
+          "ttft_ms": 0.06279197987169027,
+          "ms": 261.4724169834517
+        },
+        {
+          "ttft_ms": 0.06545800715684891,
+          "ms": 259.55733298906125
+        },
+        {
+          "ttft_ms": 0.030333001632243395,
+          "ms": 343.8332920195535
+        },
+        {
+          "ttft_ms": 0.06133399438112974,
+          "ms": 348.68287498829886
+        },
+        {
+          "ttft_ms": 155.55920798215084,
+          "ms": 919.4499999866821
+        },
+        {
+          "ttft_ms": 199.4766670104582,
+          "ms": 685.5892080056947
+        },
+        {
+          "ttft_ms": 199.57545801298693,
+          "ms": 961.4677080244292
+        }
+      ],
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 12380,
+        "cache_read_input_tokens": 124441,
+        "output_tokens": 1610
+      },
+      "final_text_tail": "in the save prompt. The title bar still reads sales.xlsx and the unsaved-changes indicator has cleared. I confirmed the value in the sheet; I did not re-open the saved file to parse it.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t3_cell",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B5=4200"
+      },
+      "error": null,
+      "reset_ms": 1001.1,
+      "wall_ms": 47280.8,
+      "stages_ms": {
+        "startup": 1549.1,
+        "model_call": 13088.96,
+        "tool_observe": 10735.59,
+        "tool_act": 64953.23,
+        "teardown": 230.33,
+        "eval": 954.51
+      },
+      "tool_call_count": 14,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2237.414125003852,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2451.673082978232,
+          "is_error": false,
+          "result_chars": 278033
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 545,
+                "y": 744
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2271.2950829882175,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 545,
+                "y": 744
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3459.3974580056965,
+          "is_error": false,
+          "result_chars": 195812
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 400,
+                "y": 300
+              },
+              {
+                "type": "type",
+                "text": "ls -la ~/Documents/ && setsid -f localc ~/Documents/sales.xlsx >/tmp/localc.log 2>&1 </dev/null; echo LAUNCHED"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 9106.831250013784,
+          "is_error": false,
+          "result_chars": 244911
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "click",
+                "x": 60,
+                "y": 165
+              },
+              {
+                "type": "type",
+                "text": "B5"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "4200"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 10013.36129201809,
+          "is_error": false,
+          "result_chars": 264735
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 460,
+                "y": 509
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7732.703042012872,
+          "is_error": false,
+          "result_chars": 115951
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4429.334166983608,
+          "is_error": false,
+          "result_chars": 192135
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "Z"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5484.334166016197,
+          "is_error": false,
+          "result_chars": 193183
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 60,
+                "y": 165
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "B5"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6032.425584009616,
+          "is_error": false,
+          "result_chars": 191763
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "query": {
+              "role": "text",
+              "name_contains": "Name"
+            }
+          },
+          "observe": true,
+          "ms": 6046.501750010066,
+          "is_error": true,
+          "result_chars": 423
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "type",
+                "text": "4200"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4540.83924999577,
+          "is_error": false,
+          "result_chars": 193403
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5777.281749993563,
+          "is_error": false,
+          "result_chars": 265715
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 769,
+                "y": 509
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6105.426666996209,
+          "is_error": false,
+          "result_chars": 192439
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 163.72916699037887,
+          "ms": 441.84358400525525
+        },
+        {
+          "ttft_ms": 197.30320799862966,
+          "ms": 1202.7053329802584
+        },
+        {
+          "ttft_ms": 0.059999991208314896,
+          "ms": 198.46787498681806
+        },
+        {
+          "ttft_ms": 267.45541699347086,
+          "ms": 917.6201249938458
+        },
+        {
+          "ttft_ms": 189.6120419842191,
+          "ms": 1247.6207499857992
+        },
+        {
+          "ttft_ms": 205.70962500642054,
+          "ms": 2101.647375005996
+        },
+        {
+          "ttft_ms": 181.65712498012,
+          "ms": 623.7479589763097
+        },
+        {
+          "ttft_ms": 159.5812090090476,
+          "ms": 1625.743375014281
+        },
+        {
+          "ttft_ms": 241.51966700446792,
+          "ms": 2121.582583000418
+        },
+        {
+          "ttft_ms": 137.43391598109156,
+          "ms": 497.4374579905998
+        },
+        {
+          "ttft_ms": 197.22654100041837,
+          "ms": 663.4582910046447
+        },
+        {
+          "ttft_ms": 0.08733299910090864,
+          "ms": 199.42816701950505
+        },
+        {
+          "ttft_ms": 229.73683298914693,
+          "ms": 1247.6554159948137
+        }
+      ],
+      "usage": {
+        "input_tokens": 26,
+        "cache_creation_input_tokens": 19665,
+        "cache_read_input_tokens": 226235,
+        "output_tokens": 3422
+      },
+      "final_text_tail": "into A1 first. That save attempt was cancelled, and I undid the change, so A1 is back to \"Month\" before the final save.\n\nI also opened a Terminal window to launch Calc and left it open.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t3_cell",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B5=4200"
+      },
+      "error": null,
+      "reset_ms": 1006.8,
+      "wall_ms": 35208.5,
+      "stages_ms": {
+        "startup": 1438.7,
+        "model_call": 6289.76,
+        "tool_observe": 9455.54,
+        "tool_act": 44462.86,
+        "teardown": 237.91,
+        "eval": 974.49
+      },
+      "tool_call_count": 12,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2063.4247089910787,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2299.7953750018496,
+          "is_error": false,
+          "result_chars": 278021
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2568.024540989427,
+          "is_error": false,
+          "result_chars": 277204
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 44,
+                "y": 212
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2199.5383749890607,
+          "is_error": false,
+          "result_chars": 279268
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              }
+            ],
+            "settle_ms": 3000
+          },
+          "observe": false,
+          "ms": 3126.230833993759,
+          "is_error": false,
+          "result_chars": 281080
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "wait",
+                "window": "LibreOffice",
+                "timeout_ms": 30000
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 6118.936082988512,
+          "is_error": false,
+          "result_chars": 185
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "O"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Open",
+                "timeout_ms": 10000
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "~/Documents/sales.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 9345.310750009958,
+          "is_error": false,
+          "result_chars": 705
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 5092.318207985954,
+          "is_error": false,
+          "result_chars": 215432
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 3000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1222.7372500055935,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3691.363416990498,
+          "is_error": false,
+          "result_chars": 168235
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 60,
+                "y": 165
+              },
+              {
+                "type": "type",
+                "text": "B5"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "4200"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8561.027791001834,
+          "is_error": false,
+          "result_chars": 244115
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 768,
+                "y": 510
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7629.693291994045,
+          "is_error": false,
+          "result_chars": 168771
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 155.507250019582,
+          "ms": 393.726834008703
+        },
+        {
+          "ttft_ms": 187.56262498209253,
+          "ms": 927.959082997404
+        },
+        {
+          "ttft_ms": 0.06691698217764497,
+          "ms": 159.29595800116658
+        },
+        {
+          "ttft_ms": 0.060708000091835856,
+          "ms": 221.55824999208562
+        },
+        {
+          "ttft_ms": 0.06049999501556158,
+          "ms": 329.6048339980189
+        },
+        {
+          "ttft_ms": 217.51708298688754,
+          "ms": 1155.6867079925723
+        },
+        {
+          "ttft_ms": 0.0592079886700958,
+          "ms": 140.2495829970576
+        },
+        {
+          "ttft_ms": 291.67970799608156,
+          "ms": 472.96533299959265
+        },
+        {
+          "ttft_ms": 0.0620420032646507,
+          "ms": 197.8134169767145
+        },
+        {
+          "ttft_ms": 181.55491701327264,
+          "ms": 1015.6847500184085
+        },
+        {
+          "ttft_ms": 177.69862498971634,
+          "ms": 359.71162500209175
+        },
+        {
+          "ttft_ms": 195.39049998275004,
+          "ms": 915.5038329772651
+        }
+      ],
+      "usage": {
+        "input_tokens": 24,
+        "cache_creation_input_tokens": 14186,
+        "cache_read_input_tokens": 186464,
+        "output_tokens": 1948
+      },
+      "final_text_tail": "ke the other numbers, so it was entered as a number. The save completed with no error, and the status bar's unsaved-changes indicator is cleared. I did not re-open the file to parse it.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t4_formula",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B6 formula==SUM(B2:B4) value=4500"
+      },
+      "error": null,
+      "reset_ms": 1019.0,
+      "wall_ms": 81086.0,
+      "stages_ms": {
+        "startup": 1615.92,
+        "model_call": 10045.07,
+        "tool_observe": 26701.04,
+        "tool_act": 117336.42,
+        "teardown": 179.31,
+        "eval": 930.84
+      },
+      "tool_call_count": 16,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2274.9094999744557,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2517.43933398393,
+          "is_error": false,
+          "result_chars": 277977
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1500
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2036.8099169863854,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "observe",
+            "observe": "tree"
+          },
+          "observe": true,
+          "ms": 2188.486583007034,
+          "is_error": true,
+          "result_chars": 344
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2415.021665976383,
+          "is_error": false,
+          "result_chars": 277276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 44,
+                "y": 212
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4075.0189170066733,
+          "is_error": false,
+          "result_chars": 279356
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4681.045000004815,
+          "is_error": false,
+          "result_chars": 276232
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 5865.422833012417,
+          "is_error": false,
+          "result_chars": 272
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "O"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Open",
+                "timeout_ms": 10000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7181.091208010912,
+          "is_error": false,
+          "result_chars": 1969
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w7",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "~/Documents/sales.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "sales",
+                "timeout_ms": 15000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 16548.973916011164,
+          "is_error": false,
+          "result_chars": 1534
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "wait",
+                "gone": true,
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 13933.691042009741,
+          "is_error": true,
+          "result_chars": 349
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Tip of the Day",
+                "gone": true,
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4551.131291984348,
+          "is_error": false,
+          "result_chars": 1326
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "HOME"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "RIGHT"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "=SUM(B2:B4)"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 23771.25583399902,
+          "is_error": false,
+          "result_chars": 1288
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Keep",
+                "timeout_ms": 8000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 31573.277749994304,
+          "is_error": true,
+          "result_chars": 6925
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "observe",
+            "window_ref": "w8"
+          },
+          "observe": true,
+          "ms": 13854.78116601007,
+          "is_error": false,
+          "result_chars": 777
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w8",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r149"
+              },
+              {
+                "type": "wait",
+                "window": "Question",
+                "gone": true,
+                "timeout_ms": 8000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6569.107165996684,
+          "is_error": false,
+          "result_chars": 1172
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 148.54600001126528,
+          "ms": 395.0200830004178
+        },
+        {
+          "ttft_ms": 213.2954169937875,
+          "ms": 1071.5455840108916
+        },
+        {
+          "ttft_ms": 0.02374997711740434,
+          "ms": 175.7464159745723
+        },
+        {
+          "ttft_ms": 0.06049999501556158,
+          "ms": 183.8738749793265
+        },
+        {
+          "ttft_ms": 0.06054100231267512,
+          "ms": 299.7005000070203
+        },
+        {
+          "ttft_ms": 0.062000006437301636,
+          "ms": 546.8300420034211
+        },
+        {
+          "ttft_ms": 235.76829201192595,
+          "ms": 1203.7115420098417
+        },
+        {
+          "ttft_ms": 281.4840409846511,
+          "ms": 1369.4160410086624
+        },
+        {
+          "ttft_ms": 0.03250001464039087,
+          "ms": 395.40554099949077
+        },
+        {
+          "ttft_ms": 221.5954999846872,
+          "ms": 1893.7049999949522
+        },
+        {
+          "ttft_ms": 93.55991700431332,
+          "ms": 661.7185839859303
+        },
+        {
+          "ttft_ms": 231.5977499820292,
+          "ms": 419.8483339860104
+        },
+        {
+          "ttft_ms": 0.05070798215456307,
+          "ms": 361.1960420093965
+        },
+        {
+          "ttft_ms": 233.48374999477528,
+          "ms": 1067.3496249946766
+        }
+      ],
+      "usage": {
+        "input_tokens": 28,
+        "cache_creation_input_tokens": 16672,
+        "cache_read_input_tokens": 234400,
+        "output_tokens": 3015
+      },
+      "final_text_tail": " Ctrl+S and chose \"Use Excel 2007–365 Format!\" in the format prompt, so the file stays xlsx. The dialog closed after that choice; I didn't reopen the file to confirm the saved contents.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t4_formula",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B6 formula==SUM(B2:B4) value=4500"
+      },
+      "error": null,
+      "reset_ms": 1009.7,
+      "wall_ms": 64028.1,
+      "stages_ms": {
+        "startup": 1477.1,
+        "model_call": 10852.87,
+        "tool_observe": 37297.55,
+        "tool_act": 73811.21,
+        "teardown": 193.89,
+        "eval": 953.02
+      },
+      "tool_call_count": 16,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2134.545042004902,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2344.4422090251464,
+          "is_error": false,
+          "result_chars": 278069
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 544,
+                "y": 744
+              }
+            ],
+            "settle_ms": 2000
+          },
+          "observe": false,
+          "ms": 3789.3964999821037,
+          "is_error": false,
+          "result_chars": 195884
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 400,
+                "y": 200
+              },
+              {
+                "type": "type",
+                "text": "ls -la ~/Documents/ && which soffice localc libreoffice\n"
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1500
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2476.249875006033,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 400,
+                "y": 200
+              },
+              {
+                "type": "type",
+                "text": "ls -la ~/Documents/ && which soffice localc libreoffice\n"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2667.491042026086,
+          "is_error": false,
+          "result_chars": 239976
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "type",
+                "text": "setsid -f localc ~/Documents/sales.xlsx >/tmp/localc.log 2>&1 </dev/null\n"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4644.030499999644,
+          "is_error": false,
+          "result_chars": 51980
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "wait",
+                "window": "sales",
+                "timeout_ms": 30000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 11441.046958003426,
+          "is_error": false,
+          "result_chars": 1106
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "sales.xlsx",
+                "timeout_ms": 3000
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "HOME"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "RIGHT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "DOWN"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "=SUM(B2:B4)\n"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 24691.551291994983,
+          "is_error": false,
+          "result_chars": 2097
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 15415.389458998106,
+          "is_error": false,
+          "result_chars": 237976
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "w7"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1668.828541005496,
+          "is_error": true,
+          "result_chars": 350
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2601.540665986249,
+          "is_error": false,
+          "result_chars": 193747
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Keep",
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 12681.036207999568,
+          "is_error": true,
+          "result_chars": 7442
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w8",
+            "query": {
+              "role": "button"
+            }
+          },
+          "observe": true,
+          "ms": 11352.776624989929,
+          "is_error": false,
+          "result_chars": 984
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "ref": "r115",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r115"
+              },
+              {
+                "type": "wait",
+                "window": "sales.xlsx",
+                "gone": true,
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1032.8417499840725,
+          "is_error": true,
+          "result_chars": 516
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r115"
+              },
+              {
+                "type": "wait",
+                "window": "Question",
+                "gone": true,
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6117.195749975508,
+          "is_error": false,
+          "result_chars": 1172
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 6050.393375015119,
+          "is_error": false,
+          "result_chars": 193104
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 145.09833298507147,
+          "ms": 407.18941600061953
+        },
+        {
+          "ttft_ms": 245.33649999648333,
+          "ms": 1307.6108749955893
+        },
+        {
+          "ttft_ms": 0.06558300810866058,
+          "ms": 453.71883298503235
+        },
+        {
+          "ttft_ms": 0.06525000208057463,
+          "ms": 285.30879199388437
+        },
+        {
+          "ttft_ms": 0.0578339968342334,
+          "ms": 730.3491669881623
+        },
+        {
+          "ttft_ms": 189.6297500061337,
+          "ms": 1961.550583015196
+        },
+        {
+          "ttft_ms": 161.51058301329613,
+          "ms": 835.5765420128591
+        },
+        {
+          "ttft_ms": 166.26787499990314,
+          "ms": 786.3171250210144
+        },
+        {
+          "ttft_ms": 0.04741598968394101,
+          "ms": 197.2128750057891
+        },
+        {
+          "ttft_ms": 0.02270899130962789,
+          "ms": 589.7566250059754
+        },
+        {
+          "ttft_ms": 175.3419160086196,
+          "ms": 643.4759160038084
+        },
+        {
+          "ttft_ms": 0.05129197961650789,
+          "ms": 391.8328330037184
+        },
+        {
+          "ttft_ms": 0.02295902231708169,
+          "ms": 287.63279199483804
+        },
+        {
+          "ttft_ms": 0.060959020629525185,
+          "ms": 139.4626670225989
+        },
+        {
+          "ttft_ms": 215.70529200835153,
+          "ms": 1835.8713750203606
+        }
+      ],
+      "usage": {
+        "input_tokens": 30,
+        "cache_creation_input_tokens": 19386,
+        "cache_read_input_tokens": 276329,
+        "output_tokens": 3164
+      },
+      "final_text_tail": " I launched it from a terminal with `~/Documents/sales.xlsx`. I didn't read the saved file back, so the check of the saved result is the cleared save indicator, not a parse of the file.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t4_formula",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "B6 formula==SUM(B2:B4) value=4500"
+      },
+      "error": null,
+      "reset_ms": 1056.5,
+      "wall_ms": 50348.0,
+      "stages_ms": {
+        "startup": 1461.85,
+        "model_call": 10058.63,
+        "tool_observe": 29210.24,
+        "tool_act": 75657.94,
+        "teardown": 190.45,
+        "eval": 1285.65
+      },
+      "tool_call_count": 14,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2000.687542022206,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2209.077667008387,
+          "is_error": false,
+          "result_chars": 278037
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2297.1112089871895,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2523.974875017302,
+          "is_error": false,
+          "result_chars": 277192
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 45,
+                "y": 212
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3973.732332990039,
+          "is_error": false,
+          "result_chars": 279228
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5464.8602080123965,
+          "is_error": false,
+          "result_chars": 103248
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 6675.152292009443,
+          "is_error": false,
+          "result_chars": 272
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "O"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Open"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7168.814541975735,
+          "is_error": false,
+          "result_chars": 1969
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w7",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "L"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "~/Documents/sales.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "sales",
+                "timeout_ms": 15000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 15877.186583005823,
+          "is_error": false,
+          "result_chars": 1534
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "wait",
+                "gone": true,
+                "window": "Tip of the Day"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 18164.00220899959,
+          "is_error": false,
+          "result_chars": 1326
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 18325.327375001507,
+          "is_error": false,
+          "result_chars": 168084
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 150,
+                "y": 310
+              },
+              {
+                "type": "type",
+                "text": "=SUM(B2:B4)"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7822.749458980979,
+          "is_error": false,
+          "result_chars": 243315
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 769,
+                "y": 510
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6646.599416999379,
+          "is_error": false,
+          "result_chars": 168783
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 150,
+                "y": 310
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5718.904540990479,
+          "is_error": false,
+          "result_chars": 172687
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.07700000423938036,
+          "ms": 268.5567910084501
+        },
+        {
+          "ttft_ms": 221.70066702528857,
+          "ms": 1241.862916998798
+        },
+        {
+          "ttft_ms": 0.0679170188959688,
+          "ms": 177.57641701609828
+        },
+        {
+          "ttft_ms": 0.06237500929273665,
+          "ms": 178.4807920048479
+        },
+        {
+          "ttft_ms": 253.26708299689926,
+          "ms": 1049.4302500155754
+        },
+        {
+          "ttft_ms": 0.06141597987152636,
+          "ms": 457.7809999755118
+        },
+        {
+          "ttft_ms": 202.71608300390653,
+          "ms": 887.4605830060318
+        },
+        {
+          "ttft_ms": 217.7318329922855,
+          "ms": 2887.7224159950856
+        },
+        {
+          "ttft_ms": 199.66404198203236,
+          "ms": 965.8228749758564
+        },
+        {
+          "ttft_ms": 0.023917004000395536,
+          "ms": 477.72345901466906
+        },
+        {
+          "ttft_ms": 170.4093330190517,
+          "ms": 820.7168329972774
+        },
+        {
+          "ttft_ms": 0.05712499842047691,
+          "ms": 645.4932919878047
+        }
+      ],
+      "usage": {
+        "input_tokens": 24,
+        "cache_creation_input_tokens": 16927,
+        "cache_read_input_tokens": 192690,
+        "output_tokens": 2721
+      },
+      "final_text_tail": "e cell displays 4500 (1000 + 1500 + 2000). The save completed without errors, though I did not reopen the file to parse it.\n\nThe sheet is named \"Sales\", so the formula is on that sheet.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t5_setting",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "xfwm4 theme=Kokodi"
+      },
+      "error": null,
+      "reset_ms": 1031.8,
+      "wall_ms": 14968.8,
+      "stages_ms": {
+        "startup": 1480.95,
+        "model_call": 3390.6,
+        "tool_observe": 9216.66,
+        "tool_act": 14224.11,
+        "teardown": 365.95,
+        "eval": 926.9
+      },
+      "tool_call_count": 9,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 1945.9339169843588,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 1415.4715829936322,
+          "is_error": false,
+          "result_chars": 278013
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1492.3744999978226,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w3",
+            "query": {
+              "name_contains": "Settings"
+            }
+          },
+          "observe": true,
+          "ms": 1764.8260419955477,
+          "is_error": false,
+          "result_chars": 223
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1388.9984159904998,
+          "is_error": false,
+          "result_chars": 277164
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 60,
+                "y": 163
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3048.4146249946207,
+          "is_error": false,
+          "result_chars": 282444
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 244,
+                "y": 524
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4219.077291985741,
+          "is_error": false,
+          "result_chars": 244060
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 383,
+                "y": 327
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4075.2459590148646,
+          "is_error": false,
+          "result_chars": 247364
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "observe",
+            "scope": "window",
+            "query": {
+              "name_contains": "Kokodi"
+            }
+          },
+          "observe": true,
+          "ms": 4090.4293750063516,
+          "is_error": true,
+          "result_chars": 431
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.12291601160541177,
+          "ms": 99.55758301657625
+        },
+        {
+          "ttft_ms": 207.61287500499748,
+          "ms": 321.5624169970397
+        },
+        {
+          "ttft_ms": 185.4123749944847,
+          "ms": 863.5953339980915
+        },
+        {
+          "ttft_ms": 0.05225001950748265,
+          "ms": 155.83454101579264
+        },
+        {
+          "ttft_ms": 0.06270798621699214,
+          "ms": 181.62037499132566
+        },
+        {
+          "ttft_ms": 0.05558301927521825,
+          "ms": 176.69016600120813
+        },
+        {
+          "ttft_ms": 0.062417006120085716,
+          "ms": 523.7920420186128
+        },
+        {
+          "ttft_ms": 293.7057919916697,
+          "ms": 1067.9429169977084
+        }
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 9388,
+        "cache_read_input_tokens": 97054,
+        "output_tokens": 1059
+      },
+      "final_text_tail": " and the title bar of the settings window itself changed to the Kokodi look right away, so the change is live. XFCE saves this setting automatically, so no further save step was needed.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t5_setting",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "xfwm4 theme=Kokodi"
+      },
+      "error": null,
+      "reset_ms": 1030.0,
+      "wall_ms": 15456.2,
+      "stages_ms": {
+        "startup": 1393.57,
+        "model_call": 3446.16,
+        "tool_observe": 8785.39,
+        "tool_act": 16739.18,
+        "teardown": 257.27,
+        "eval": 921.16
+      },
+      "tool_call_count": 8,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2206.472791993292,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2422.214374993928,
+          "is_error": false,
+          "result_chars": 277973
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "keys": [],
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 1000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1680.5993750167545,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2340.0475409871433,
+          "is_error": false,
+          "result_chars": 277260
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 163
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4163.532292004675,
+          "is_error": false,
+          "result_chars": 282464
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 244,
+                "y": 524
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4411.001833010232,
+          "is_error": false,
+          "result_chars": 244104
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 383,
+                "y": 327
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4143.995415972313,
+          "is_error": false,
+          "result_chars": 247464
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "observe",
+            "scope": "window",
+            "query": {
+              "name_contains": "Kokodi"
+            }
+          },
+          "observe": true,
+          "ms": 4156.698749982752,
+          "is_error": true,
+          "result_chars": 431
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 158.55049999663606,
+          "ms": 560.7227079744916
+        },
+        {
+          "ttft_ms": 179.39279100392014,
+          "ms": 579.757375002373
+        },
+        {
+          "ttft_ms": 0.0329169852193445,
+          "ms": 177.50312498537824
+        },
+        {
+          "ttft_ms": 0.09008299093693495,
+          "ms": 179.74887500167824
+        },
+        {
+          "ttft_ms": 203.33445799769834,
+          "ms": 373.4551250236109
+        },
+        {
+          "ttft_ms": 0.05933298962190747,
+          "ms": 511.31095801247284
+        },
+        {
+          "ttft_ms": 236.75745900254697,
+          "ms": 1063.6606669868343
+        }
+      ],
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 8937,
+        "cache_read_input_tokens": 86688,
+        "output_tokens": 1012
+      },
+      "final_text_tail": "di. I selected it in the Window Manager settings Style list, and the window title bars changed to the Kokodi look immediately, so the change is applied. I left the settings dialog open.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t5_setting",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "xfwm4 theme=Kokodi"
+      },
+      "error": null,
+      "reset_ms": 1009.5,
+      "wall_ms": 15513.9,
+      "stages_ms": {
+        "startup": 1495.03,
+        "model_call": 3651.16,
+        "tool_observe": 14679.27,
+        "tool_act": 14244.48,
+        "teardown": 349.96,
+        "eval": 971.28
+      },
+      "tool_call_count": 10,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 1971.739708998939,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 1689.1188750159927,
+          "is_error": false,
+          "result_chars": 277973
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 55,
+                "y": 12
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1975.7319999916945,
+          "is_error": false,
+          "result_chars": 277260
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w3",
+            "query": {
+              "name_contains": "Settings"
+            }
+          },
+          "observe": true,
+          "ms": 2031.1320829787292,
+          "is_error": false,
+          "result_chars": 262
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 163
+              },
+              {
+                "type": "wait",
+                "settle": true
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1321.351666992996,
+          "is_error": true,
+          "result_chars": 268
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 163
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2498.181792005198,
+          "is_error": false,
+          "result_chars": 282464
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 244,
+                "y": 524
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4279.407957976218,
+          "is_error": false,
+          "result_chars": 244104
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 4402.650874981191,
+          "is_error": false,
+          "result_chars": 259
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 383,
+                "y": 327
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4169.807583995862,
+          "is_error": false,
+          "result_chars": 247464
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w4",
+            "query": {
+              "name_equals": "Kokodi"
+            }
+          },
+          "observe": true,
+          "ms": 4584.631374978926,
+          "is_error": false,
+          "result_chars": 825
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 0.09020802099257708,
+          "ms": 99.13604200119153
+        },
+        {
+          "ttft_ms": 211.61749999737367,
+          "ms": 501.69025000650436
+        },
+        {
+          "ttft_ms": 0.06020799628458917,
+          "ms": 671.5447079914156
+        },
+        {
+          "ttft_ms": 0.09683301323093474,
+          "ms": 199.83962501282804
+        },
+        {
+          "ttft_ms": 0.04320798325352371,
+          "ms": 177.66600000322796
+        },
+        {
+          "ttft_ms": 0.058375007938593626,
+          "ms": 475.871750008082
+        },
+        {
+          "ttft_ms": 0.059291982324793935,
+          "ms": 653.5771669878159
+        },
+        {
+          "ttft_ms": 219.0392499906011,
+          "ms": 871.8295419821516
+        }
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 9540,
+        "cache_read_input_tokens": 98857,
+        "output_tokens": 1141
+      },
+      "final_text_tail": "ation style is now Kokodi. I selected it in the Window Manager Style tab, and the window frames redrew in the new style right away, so xfwm4 applied it. I left the settings dialog open.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t6_copypaste",
+      "rep": 1,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "A1='ORD-48213'"
+      },
+      "error": null,
+      "reset_ms": 1006.4,
+      "wall_ms": 61844.2,
+      "stages_ms": {
+        "startup": 1492.99,
+        "model_call": 10757.35,
+        "tool_observe": 5917.23,
+        "tool_act": 91789.96,
+        "teardown": 189.03,
+        "eval": 974.58
+      },
+      "tool_call_count": 18,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2182.178458024282,
+          "is_error": false,
+          "result_chars": 216
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2394.441292010015,
+          "is_error": false,
+          "result_chars": 277973
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "keys": [],
+                "x": 590,
+                "y": 743
+              },
+              {
+                "type": "wait",
+                "timeout_ms": 2000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1785.0537080084905,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 590,
+                "y": 743
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3464.4552920071874,
+          "is_error": false,
+          "result_chars": 238888
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 319,
+                "y": 255
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6675.702207983704,
+          "is_error": false,
+          "result_chars": 235697
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6570.12224997743,
+          "is_error": false,
+          "result_chars": 227084
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 335,
+                "y": 160
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7385.9661250025965,
+          "is_error": false,
+          "result_chars": 369463
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "title": "notes.txt",
+            "actions": [
+              {
+                "type": "activate",
+                "title": "notes.txt"
+              }
+            ],
+            "observe": "tree"
+          },
+          "observe": false,
+          "ms": 5262.599292007508,
+          "is_error": true,
+          "result_chars": 455
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "activate",
+                "title": "Mousepad"
+              },
+              {
+                "type": "select",
+                "ref": "r1",
+                "text": "ORD-48213"
+              }
+            ],
+            "observe": "tree"
+          },
+          "observe": false,
+          "ms": 1139.0497920219786,
+          "is_error": true,
+          "result_chars": 579
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w4",
+            "query": {
+              "text_contains": "ORD-"
+            }
+          },
+          "observe": true,
+          "ms": 1340.6081669963896,
+          "is_error": false,
+          "result_chars": 969
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w4",
+            "actions": [
+              {
+                "type": "select",
+                "ref": "r7",
+                "text": "ORD-48213"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "C"
+                ]
+              }
+            ],
+            "observe": "diff"
+          },
+          "observe": false,
+          "ms": 2141.0761669976637,
+          "is_error": false,
+          "result_chars": 735
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5137.566416990012,
+          "is_error": false,
+          "result_chars": 388235
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 44,
+                "y": 212
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6466.42158398754,
+          "is_error": false,
+          "result_chars": 392539
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8265.094125003088,
+          "is_error": false,
+          "result_chars": 241283
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "click",
+                "x": 78,
+                "y": 251
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 10303.7276249961,
+          "is_error": false,
+          "result_chars": 193363
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "SHIFT",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8714.995040994836,
+          "is_error": false,
+          "result_chars": 121763
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "/home/agent/Documents/order.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 10005.227832996752,
+          "is_error": false,
+          "result_chars": 265595
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 768,
+                "y": 510
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8472.904499998549,
+          "is_error": false,
+          "result_chars": 193283
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 163.27525000087917,
+          "ms": 429.3444590002764
+        },
+        {
+          "ttft_ms": 214.71925001242198,
+          "ms": 742.5635829858948
+        },
+        {
+          "ttft_ms": 0.05599998985417187,
+          "ms": 205.66145799239166
+        },
+        {
+          "ttft_ms": 217.2617499891203,
+          "ms": 455.4913750034757
+        },
+        {
+          "ttft_ms": 0.07591699250042439,
+          "ms": 223.80654199514538
+        },
+        {
+          "ttft_ms": 0.060999998822808266,
+          "ms": 283.77770801307634
+        },
+        {
+          "ttft_ms": 145.51450000726618,
+          "ms": 821.4292909833603
+        },
+        {
+          "ttft_ms": 0.12458401033654809,
+          "ms": 371.6474999964703
+        },
+        {
+          "ttft_ms": 0.06725001730956137,
+          "ms": 283.48733301390894
+        },
+        {
+          "ttft_ms": 0.05941599374637008,
+          "ms": 436.95683300029486
+        },
+        {
+          "ttft_ms": 213.43099998193793,
+          "ms": 909.3564999930095
+        },
+        {
+          "ttft_ms": 0.05929201142862439,
+          "ms": 397.6576249988284
+        },
+        {
+          "ttft_ms": 0.06154098082333803,
+          "ms": 243.36287498590536
+        },
+        {
+          "ttft_ms": 363.6844580178149,
+          "ms": 901.6170000249986
+        },
+        {
+          "ttft_ms": 0.111832981929183,
+          "ms": 541.5503330004867
+        },
+        {
+          "ttft_ms": 239.74437499418855,
+          "ms": 2117.7182919927873
+        },
+        {
+          "ttft_ms": 0.07025001104921103,
+          "ms": 384.21112499781884
+        },
+        {
+          "ttft_ms": 141.51662500808015,
+          "ms": 1007.7053749992047
+        }
+      ],
+      "usage": {
+        "input_tokens": 36,
+        "cache_creation_input_tokens": 22132,
+        "cache_read_input_tokens": 332756,
+        "output_tokens": 3125
+      },
+      "final_text_tail": "ibreOffice asked, and the window title now reads `order.xlsx`. I did not reopen the file to parse it.\n\nThe notes file was not modified. Only the copy was made, so the text is unchanged.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t6_copypaste",
+      "rep": 2,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "A1='ORD-48213'"
+      },
+      "error": null,
+      "reset_ms": 1075.9,
+      "wall_ms": 61510.1,
+      "stages_ms": {
+        "startup": 1614.89,
+        "model_call": 18541.43,
+        "tool_observe": 27413.1,
+        "tool_act": 75236.07,
+        "teardown": 255.9,
+        "eval": 954.28
+      },
+      "tool_call_count": 26,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2446.586959005799,
+          "is_error": false,
+          "result_chars": 271
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2643.7318340176716,
+          "is_error": false,
+          "result_chars": 220581
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 900,
+                "y": 106
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "END"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "SHIFT",
+                  "LEFT"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "C"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4924.774832994444,
+          "is_error": false,
+          "result_chars": 221007
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3656.0099580092356,
+          "is_error": false,
+          "result_chars": 220024
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 44,
+                "y": 212
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2151.702250004746,
+          "is_error": false,
+          "result_chars": 222108
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              }
+            ],
+            "settle_ms": 1000
+          },
+          "observe": false,
+          "ms": 2771.589916985249,
+          "is_error": false,
+          "result_chars": 237596
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 3084.2282499943394,
+          "is_error": false,
+          "result_chars": 339
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "wait",
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2343.163832993014,
+          "is_error": true,
+          "result_chars": 276
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "wait",
+                "window": "Untitled 1"
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 4000.795375002781,
+          "is_error": false,
+          "result_chars": 185
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 4030.6215830205474,
+          "is_error": false,
+          "result_chars": 237076
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 844,
+                "y": 512
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2617.1849580132402,
+          "is_error": false,
+          "result_chars": 184808
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "wait",
+                "window": "Untitled 1"
+              }
+            ],
+            "observe": "none"
+          },
+          "observe": false,
+          "ms": 4719.237665995024,
+          "is_error": false,
+          "result_chars": 185
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 78,
+                "y": 251
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5289.047333993949,
+          "is_error": false,
+          "result_chars": 189599
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "SHIFT",
+                  "S"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4060.221083025681,
+          "is_error": false,
+          "result_chars": 117984
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w6",
+            "query": {
+              "name_contains": "File type"
+            }
+          },
+          "observe": true,
+          "ms": 5424.628957989626,
+          "is_error": false,
+          "result_chars": 292
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1126,
+                "y": 40
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3896.4897919795476,
+          "is_error": false,
+          "result_chars": 95983
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1076,
+                "y": 673
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2313.8394170091487,
+          "is_error": false,
+          "result_chars": 95507
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1200,
+                "y": 673
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3591.372249997221,
+          "is_error": false,
+          "result_chars": 95508
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1000,
+                "y": 673
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3877.125666011125,
+          "is_error": false,
+          "result_chars": 95508
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "ESCAPE"
+                ]
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "UP"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4164.214332995471,
+          "is_error": false,
+          "result_chars": 189599
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "SHIFT",
+                  "S"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3276.082915981533,
+          "is_error": false,
+          "result_chars": 95507
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1060,
+                "y": 674
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4722.7035829855595,
+          "is_error": false,
+          "result_chars": 95507
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "observe"
+          },
+          "observe": true,
+          "ms": 4736.373207997531,
+          "is_error": true,
+          "result_chars": 315
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 640,
+                "y": 74
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "A"
+                ]
+              },
+              {
+                "type": "type",
+                "text": "order.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8001.210417016409,
+          "is_error": false,
+          "result_chars": 261763
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 768,
+                "y": 510
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4859.300209005596,
+          "is_error": false,
+          "result_chars": 189511
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 5046.934000012698,
+          "is_error": false,
+          "result_chars": 327
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 187.29795797844417,
+          "ms": 530.332249996718
+        },
+        {
+          "ttft_ms": 240.3318749857135,
+          "ms": 2189.859042002354
+        },
+        {
+          "ttft_ms": 179.20545800006948,
+          "ms": 747.4493329937104
+        },
+        {
+          "ttft_ms": 0.067666987888515,
+          "ms": 159.71170799457468
+        },
+        {
+          "ttft_ms": 0.03779199323616922,
+          "ms": 393.6917090031784
+        },
+        {
+          "ttft_ms": 0.04900002386420965,
+          "ms": 157.73795900167897
+        },
+        {
+          "ttft_ms": 0.055540993344038725,
+          "ms": 341.39670798322186
+        },
+        {
+          "ttft_ms": 0.06775002111680806,
+          "ms": 137.74470900534652
+        },
+        {
+          "ttft_ms": 242.49870801577345,
+          "ms": 906.8591660179663
+        },
+        {
+          "ttft_ms": 0.13220901018939912,
+          "ms": 435.57041700114496
+        },
+        {
+          "ttft_ms": 219.63974999380298,
+          "ms": 1071.902334020706
+        },
+        {
+          "ttft_ms": 245.58225000509992,
+          "ms": 1605.5936250195373
+        },
+        {
+          "ttft_ms": 217.4490000179503,
+          "ms": 477.74270799709484
+        },
+        {
+          "ttft_ms": 0.025415996788069606,
+          "ms": 329.9834160134196
+        },
+        {
+          "ttft_ms": 243.50854201475158,
+          "ms": 431.84933401062153
+        },
+        {
+          "ttft_ms": 201.66187500581145,
+          "ms": 753.8847500109114
+        },
+        {
+          "ttft_ms": 208.8306250225287,
+          "ms": 1631.7495420225896
+        },
+        {
+          "ttft_ms": 161.2026669899933,
+          "ms": 667.5531670043711
+        },
+        {
+          "ttft_ms": 215.4641250090208,
+          "ms": 773.7921249936335
+        },
+        {
+          "ttft_ms": 222.04937497735955,
+          "ms": 2987.5754159875214
+        },
+        {
+          "ttft_ms": 0.02866698196157813,
+          "ms": 565.6477499869652
+        },
+        {
+          "ttft_ms": 179.66249998426065,
+          "ms": 1243.8057090039365
+        }
+      ],
+      "usage": {
+        "input_tokens": 44,
+        "cache_creation_input_tokens": 31617,
+        "cache_read_input_tokens": 511751,
+        "output_tokens": 4951
+      },
+      "final_text_tail": "Excel 2007-365 Format\" when prompted.\n\nI checked the saved state through the window title and the cell contents, not by reopening the file. The spreadsheet is still open in LibreOffice.\n\nTASK_COMPLETE"
+    },
+    {
+      "task": "t6_copypaste",
+      "rep": 3,
+      "runtime": "real-linux-container",
+      "model": "claude-haiku-5-5",
+      "success": true,
+      "check": {
+        "pass": true,
+        "detail": "A1='ORD-48213'"
+      },
+      "error": null,
+      "reset_ms": 1031.6,
+      "wall_ms": 62157.6,
+      "stages_ms": {
+        "startup": 1422.52,
+        "model_call": 11996.72,
+        "tool_observe": 20767.79,
+        "tool_act": 67689.48,
+        "teardown": 180.66,
+        "eval": 950.4
+      },
+      "tool_call_count": 21,
+      "tool_calls": [
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 2172.1922919969074,
+          "is_error": false,
+          "result_chars": 271
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "screenshot"
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2371.1744169995654,
+          "is_error": false,
+          "result_chars": 220565
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w1",
+            "query": {
+              "text_contains": "ORD-"
+            }
+          },
+          "observe": true,
+          "ms": 1900.8203340054024,
+          "is_error": false,
+          "result_chars": 969
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "actions": [
+              {
+                "type": "select",
+                "ref": "r7",
+                "text": "ORD-48213"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "C"
+                ]
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2444.549999985611,
+          "is_error": false,
+          "result_chars": 735
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "zoom",
+                "region": [
+                  605,
+                  80,
+                  1000,
+                  135
+                ]
+              }
+            ]
+          },
+          "observe": true,
+          "ms": 2413.6141660274006,
+          "is_error": false,
+          "result_chars": 75305
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait",
+                "settle_ms": 1000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1357.2152499982622,
+          "is_error": true,
+          "result_chars": 274
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 50,
+                "y": 12
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 2376.6339169815183,
+          "is_error": false,
+          "result_chars": 220028
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 44,
+                "y": 212
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 4078.956583980471,
+          "is_error": false,
+          "result_chars": 222132
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 238,
+                "y": 236
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 6146.455292007886,
+          "is_error": false,
+          "result_chars": 237267
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 843,
+                "y": 512
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "click",
+                "x": 78,
+                "y": 251
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "V"
+                ]
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8116.922624991275,
+          "is_error": false,
+          "result_chars": 189571
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "keypress",
+                "keys": [
+                  "CTRL",
+                  "SHIFT",
+                  "S"
+                ]
+              },
+              {
+                "type": "wait"
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 7389.989500021329,
+          "is_error": false,
+          "result_chars": 96035
+        },
+        {
+          "name": "GUI",
+          "input": {
+            "actions": [
+              {
+                "type": "click",
+                "x": 1076,
+                "y": 673
+              },
+              {
+                "type": "wait"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5387.351541983662,
+          "is_error": false,
+          "result_chars": 95559
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "query": {
+              "name_contains": "ODF Spreadsheet"
+            }
+          },
+          "observe": true,
+          "ms": 2718.3079999813344,
+          "is_error": true,
+          "result_chars": 408
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "apps"
+          },
+          "observe": true,
+          "ms": 1105.4259999946225,
+          "is_error": false,
+          "result_chars": 353
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w6",
+            "query": {
+              "role": "combo box"
+            }
+          },
+          "observe": true,
+          "ms": 1641.5184579964262,
+          "is_error": false,
+          "result_chars": 851
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r27"
+              },
+              {
+                "type": "wait",
+                "text": "Excel 2007"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 3578.021291992627,
+          "is_error": false,
+          "result_chars": 1647
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r35"
+              },
+              {
+                "type": "wait",
+                "text": "Excel 2007"
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 5301.4370419841725,
+          "is_error": false,
+          "result_chars": 2338
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w6",
+            "actions": [
+              {
+                "type": "set_value",
+                "ref": "r8",
+                "value": "order.xlsx"
+              },
+              {
+                "type": "keypress",
+                "keys": [
+                  "ENTER"
+                ]
+              },
+              {
+                "type": "wait",
+                "window": "Keep",
+                "timeout_ms": 4000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 8904.373625002336,
+          "is_error": true,
+          "result_chars": 1467
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "find",
+            "window_ref": "w8",
+            "query": {
+              "role": "button",
+              "name_contains": "Excel"
+            }
+          },
+          "observe": true,
+          "ms": 6444.733000011183,
+          "is_error": false,
+          "result_chars": 735
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w8",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r55"
+              },
+              {
+                "type": "wait",
+                "gone": true,
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 1065.9621249942575,
+          "is_error": true,
+          "result_chars": 349
+        },
+        {
+          "name": "AX",
+          "input": {
+            "mode": "act",
+            "window_ref": "w8",
+            "actions": [
+              {
+                "type": "click",
+                "ref": "r55"
+              },
+              {
+                "type": "wait",
+                "window": "Untitled 1",
+                "timeout_ms": 5000
+              }
+            ]
+          },
+          "observe": false,
+          "ms": 11541.607250022935,
+          "is_error": true,
+          "result_chars": 1720
+        }
+      ],
+      "turns": [
+        {
+          "ttft_ms": 209.57191701745614,
+          "ms": 489.7621250129305
+        },
+        {
+          "ttft_ms": 237.63329099165276,
+          "ms": 637.9448329971638
+        },
+        {
+          "ttft_ms": 214.77258400409482,
+          "ms": 595.7077089988161
+        },
+        {
+          "ttft_ms": 147.6932080113329,
+          "ms": 833.6393750214484
+        },
+        {
+          "ttft_ms": 149.43758401204832,
+          "ms": 637.717417004751
+        },
+        {
+          "ttft_ms": 0.07158302469179034,
+          "ms": 179.96858301921748
+        },
+        {
+          "ttft_ms": 0.06720898090861738,
+          "ms": 192.7586249948945
+        },
+        {
+          "ttft_ms": 0.09475002298131585,
+          "ms": 225.67025001626462
+        },
+        {
+          "ttft_ms": 197.69424997502938,
+          "ms": 745.7192909787409
+        },
+        {
+          "ttft_ms": 179.689332988346,
+          "ms": 1259.8445409967098
+        },
+        {
+          "ttft_ms": 100.9223330183886,
+          "ms": 451.17329101776704
+        },
+        {
+          "ttft_ms": 185.3348340082448,
+          "ms": 423.51079199579544
+        },
+        {
+          "ttft_ms": 0.06108300294727087,
+          "ms": 95.61108300113119
+        },
+        {
+          "ttft_ms": 0.05862500984221697,
+          "ms": 264.8947080015205
+        },
+        {
+          "ttft_ms": 0.04608297604136169,
+          "ms": 329.76070800214075
+        },
+        {
+          "ttft_ms": 153.41554197948426,
+          "ms": 1065.6341669964604
+        },
+        {
+          "ttft_ms": 189.25787499756552,
+          "ms": 1425.3449169918895
+        },
+        {
+          "ttft_ms": 0.053916999604552984,
+          "ms": 287.4856670096051
+        },
+        {
+          "ttft_ms": 0.061041006119921803,
+          "ms": 349.56112498184666
+        },
+        {
+          "ttft_ms": 0.06562500493600965,
+          "ms": 371.25570798525587
+        },
+        {
+          "ttft_ms": 126.94604098214768,
+          "ms": 1133.7562080007046
+        }
+      ],
+      "usage": {
+        "input_tokens": 42,
+        "cache_creation_input_tokens": 19833,
+        "cache_read_input_tokens": 404316,
+        "output_tokens": 3628
+      },
+      "final_text_tail": "\"order.xlsx — LibreOffice Calc\", the document path is that file, and A1 reads ORD-48213. I couldn't parse the saved file because this session has no shell. `notes.txt` was not modified.\n\nTASK_COMPLETE"
+    }
+  ]
+}
