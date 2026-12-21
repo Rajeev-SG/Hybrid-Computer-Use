@@ -1,0 +1,305 @@
+[
+ {
+  "id": "t1_rename",
+  "source": "cua-benchmark t1 (same prompt, real desktop)",
+  "prompt": "Using the file manager (Thunar), rename the file report_draft.txt in the Documents folder to report_final.txt.",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent/Documents",
+   "fs": {
+    "/home/agent/Documents/report_draft.txt": "Draft report body.",
+    "/home/agent/Documents/notes.txt": "Customer: Acme Ltd\nOrder number: ORD-48213\n",
+    "/home/agent/Documents/Archive/": null
+   },
+   "settings": {},
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "fs_exists",
+    "path": "/home/agent/Documents/report_final.txt"
+   },
+   {
+    "kind": "fs_missing",
+    "path": "/home/agent/Documents/report_draft.txt"
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "rename",
+      "from": "/home/agent/Documents/report_draft.txt",
+      "to": "/home/agent/Documents/report_final.txt"
+     }
+    ],
+    "done": true
+   }
+  ]
+ },
+ {
+  "id": "t2_move",
+  "source": "cua-benchmark t2 (same prompt, real desktop)",
+  "prompt": "Using the file manager, move the three .txt files in the Downloads folder into the Documents/Archive folder (not copy: Downloads should end up with no .txt files).",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent/Downloads",
+   "fs": {
+    "/home/agent/Downloads/alpha.txt": "alpha",
+    "/home/agent/Downloads/beta.txt": "beta",
+    "/home/agent/Downloads/gamma.txt": "gamma",
+    "/home/agent/Documents/Archive/": null
+   },
+   "settings": {},
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "fs_names",
+    "dir": "/home/agent/Documents/Archive",
+    "ext": ".txt",
+    "names": [
+     "alpha.txt",
+     "beta.txt",
+     "gamma.txt"
+    ]
+   },
+   {
+    "kind": "fs_names",
+    "dir": "/home/agent/Downloads",
+    "ext": ".txt",
+    "names": []
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "move",
+      "paths": [
+       "/home/agent/Downloads/alpha.txt",
+       "/home/agent/Downloads/beta.txt",
+       "/home/agent/Downloads/gamma.txt"
+      ],
+      "to": "/home/agent/Documents/Archive"
+     }
+    ],
+    "done": true
+   }
+  ]
+ },
+ {
+  "id": "t3_cell",
+  "source": "cua-benchmark t3 (same prompt, real desktop)",
+  "prompt": "Open ~/Documents/sales.xlsx in LibreOffice Calc, set cell B5 to 4200, and save the file in xlsx format (Keep Current Format).",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent/Documents",
+   "fs": {
+    "/home/agent/Documents/sales.xlsx": null
+   },
+   "sheets": {
+    "/home/agent/Documents/sales.xlsx": {
+     "A1": "Month",
+     "B1": "Revenue",
+     "A2": "Jan",
+     "B2": 1000,
+     "A3": "Feb",
+     "B3": 1500,
+     "A4": "Mar",
+     "B4": 2000,
+     "A5": "Apr"
+    }
+   },
+   "settings": {},
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "cell_eq",
+    "file": "/home/agent/Documents/sales.xlsx",
+    "cell": "B5",
+    "value": 4200
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "open_file",
+      "path": "/home/agent/Documents/sales.xlsx"
+     },
+     {
+      "type": "set_cell",
+      "cell": "B5",
+      "value": 4200
+     },
+     {
+      "type": "save",
+      "format": "xlsx"
+     }
+    ],
+    "done": true
+   }
+  ]
+ },
+ {
+  "id": "t4_formula",
+  "source": "cua-benchmark t4 (same prompt, real desktop)",
+  "prompt": "Open ~/Documents/sales.xlsx in LibreOffice Calc, enter the formula =SUM(B2:B4) in cell B6, and save the file in xlsx format (Keep Current Format).",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent/Documents",
+   "fs": {
+    "/home/agent/Documents/sales.xlsx": null
+   },
+   "sheets": {
+    "/home/agent/Documents/sales.xlsx": {
+     "A1": "Month",
+     "B1": "Revenue",
+     "A2": "Jan",
+     "B2": 1000,
+     "A3": "Feb",
+     "B3": 1500,
+     "A4": "Mar",
+     "B4": 2000,
+     "A5": "Apr"
+    }
+   },
+   "settings": {},
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "cell_formula",
+    "file": "/home/agent/Documents/sales.xlsx",
+    "cell": "B6",
+    "formula": "=SUM(B2:B4)"
+   },
+   {
+    "kind": "cell_value",
+    "file": "/home/agent/Documents/sales.xlsx",
+    "cell": "B6",
+    "value": 4500
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "open_file",
+      "path": "/home/agent/Documents/sales.xlsx"
+     },
+     {
+      "type": "set_cell",
+      "cell": "B6",
+      "value": "=SUM(B2:B4)"
+     },
+     {
+      "type": "save",
+      "format": "xlsx"
+     }
+    ],
+    "done": true
+   }
+  ]
+ },
+ {
+  "id": "t5_setting",
+  "source": "cua-benchmark t5 (same prompt, real desktop)",
+  "prompt": "Using the XFCE Settings Manager (Window Manager), change the window decoration Style to Kokodi. Make sure the change is applied.",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent",
+   "fs": {},
+   "settings": {
+    "/general/theme": "Default"
+   },
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "setting_eq",
+    "key": "/general/theme",
+    "value": "Kokodi"
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "open_app",
+      "app": "settings"
+     },
+     {
+      "type": "set_setting",
+      "key": "/general/theme",
+      "value": "Kokodi"
+     }
+    ],
+    "done": true
+   }
+  ]
+ },
+ {
+  "id": "t6_copypaste",
+  "source": "cua-benchmark t6 (same prompt, real desktop)",
+  "prompt": "Open ~/Documents/notes.txt in the text editor, find the order number (it looks like ORD- followed by digits), copy it, then create a new LibreOffice Calc spreadsheet, paste the order number into cell A1 and save it as ~/Documents/order.xlsx in xlsx format.",
+  "world": {
+   "app": "thunar",
+   "cwd": "/home/agent/Documents",
+   "fs": {
+    "/home/agent/Documents/notes.txt": "Customer: Acme Ltd\nOrder number: ORD-48213\nShip to: 12 Test Street\n"
+   },
+   "settings": {},
+   "widgets": []
+  },
+  "checks": [
+   {
+    "kind": "cell_eq",
+    "file": "/home/agent/Documents/order.xlsx",
+    "cell": "A1",
+    "value": "ORD-48213"
+   },
+   {
+    "kind": "fs_exists",
+    "path": "/home/agent/Documents/order.xlsx"
+   }
+  ],
+  "plan": [
+   {
+    "actions": [
+     {
+      "type": "open_file",
+      "path": "/home/agent/Documents/notes.txt"
+     }
+    ],
+    "done": false
+   },
+   {
+    "actions": [
+     {
+      "type": "select_text",
+      "pattern": "ORD-\\d+"
+     },
+     {
+      "type": "copy"
+     },
+     {
+      "type": "new_sheet",
+      "path": "/home/agent/Documents/order.xlsx"
+     },
+     {
+      "type": "paste",
+      "cell": "A1"
+     },
+     {
+      "type": "save",
+      "format": "xlsx"
+     }
+    ],
+    "done": true
+   }
+  ]
+ }
+]
