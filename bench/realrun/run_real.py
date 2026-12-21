@@ -7,6 +7,9 @@
                 tools of `computer-use mcp`, which runs as an MCP child inside the container.
 --model replay  the tool calls recorded from the first passing claude run of each task are
                 sent to the same server with no model, so the runtime stages are measured alone.
+--model replay-ax  the lane 10 replay: the annotated recordings in bench/lanes/lane10/recordings.
+                Every click target is re-resolved through the live AX tree before it is clicked, and
+                a step with no AX target fails instead of clicking recorded coordinates.
 
 Stage times come from the runtime itself: MCP round trips for each AX or GUI call, classed
 observe (screen or tree read) or act (input, including the settle inside GUI calls). Model
@@ -33,6 +36,7 @@ REALRUN = Path(__file__).resolve().parent
 REPO = REALRUN.parent.parent
 TASKS = json.loads((REALRUN / "tasks.json").read_text(encoding="utf-8"))
 RECORDINGS = REALRUN / "recordings"
+LANE10_RECORDINGS = REPO / "bench" / "lanes" / "lane10" / "recordings"
 MODEL_ID = "claude-haiku-5-5"
 # "computer-use" is a reserved MCP server name in the Claude CLI, so the server is registered as "hcu".
 TOOL_NAMES = ["mcp__hcu__AX", "mcp__hcu__GUI"]
@@ -309,6 +313,81 @@ def run_replay(container: str, task: dict, calls: list[dict]) -> dict:
     }
 
 
+def run_replay_ax(container: str, calls: list[dict]) -> dict:
+    """Replay the annotated recording with AX re-resolution (see hcu/osworld/replay.py)."""
+    import sys
+    sys.path.insert(0, str(REPO))
+    sys.path.insert(0, str(REALRUN.parent / "lanes" / "lane10"))
+    from desktop_ax import AXError, SCREEN_SIZE, apps_from_text, cli_observe, image_size_from
+    from hcu.osworld.replay import Replayer
+
+    timings: list[dict] = []
+    t_start = time.perf_counter()
+    mcp = Mcp(container)
+    t_init = time.perf_counter()
+
+    def timed(name, observe, fn):
+        t0 = time.perf_counter()
+        try:
+            value = fn()
+            is_error = False
+        except Exception as exc:  # noqa: BLE001 - recorded as a failed call
+            value, is_error = exc, True
+        timings.append({"name": name, "observe": observe, "ms": (time.perf_counter() - t0) * 1000,
+                        "is_error": is_error})
+        if is_error:
+            raise value
+        return value
+
+    def mcp_call(name, args):
+        reply = mcp.call({"jsonrpc": "2.0", "id": mcp._next(), "method": "tools/call",
+                          "params": {"name": name, "arguments": args}})
+        result = reply.get("result", {})
+        text = " ".join(t.get("text", "") for t in result.get("content", []) if t.get("type") == "text")
+        ok = not result.get("isError") and '"ok":false' not in text
+        return ok, text
+
+    def observe(app):
+        return timed("observe", True, lambda: cli_observe(container, app))
+
+    def gui(actions):
+        return timed("GUI", False, lambda: mcp_call("GUI", {"actions": actions}))
+
+    def ax(args):
+        return timed("AX", True, lambda: mcp_call("AX", args))
+
+    image = image_size_from(mcp_call("GUI", {"actions": [{"type": "screenshot"}]})[1])
+    replayer = Replayer(observe, gui, ax, image or (1229, 768), SCREEN_SIZE)
+    report = None
+    error = None
+    try:
+        report = replayer.run(calls)
+        if not report.ok:
+            failed = [s for s in report.steps if not s.ok]
+            error = failed[-1].detail if failed else "replay failed"
+    except AXError as exc:
+        error = str(exc)
+    finally:
+        mcp.close()
+    t_end = time.perf_counter()
+    return {
+        "stages_ms": {
+            "startup": (t_init - t_start) * 1000,
+            "model_call": 0.0,
+            "tool_observe": sum(c["ms"] for c in timings if c["observe"]),
+            "tool_act": sum(c["ms"] for c in timings if not c["observe"]),
+            "teardown": 0.0,
+        },
+        "wall_ms": (t_end - t_start) * 1000,
+        "turns": [],
+        "tool_calls": [{"name": c["name"], "observe": c["observe"], "ms": c["ms"], "is_error": c["is_error"]}
+                       for c in timings],
+        "result": None,
+        "error": error,
+        "replay": {"resolved": report.resolved, "unresolved": report.unresolved} if report else None,
+    }
+
+
 def summarise(runs: list[dict]) -> dict:
     by_task: dict[str, list[dict]] = {}
     for run in runs:
@@ -336,7 +415,7 @@ def summarise(runs: list[dict]) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["claude", "replay"], default="claude")
+    parser.add_argument("--model", choices=["claude", "replay", "replay-ax"], default="claude")
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--tasks", default="all")
     parser.add_argument("--container", default="hcu-real-m5")
@@ -351,26 +430,31 @@ def main() -> int:
     runs = []
     for task in tasks:
         recording = RECORDINGS / f"{task['id']}.json"
-        if args.model == "replay" and not recording.exists():
+        if args.model == "replay-ax":
+            recording = LANE10_RECORDINGS / f"{task['id']}.json"
+        if args.model.startswith("replay") and not recording.exists():
             print(f"{task['id']}: no recording yet (run --model claude first)")
             continue
         for rep in range(1, args.reps + 1):
             reset_ms = reset_task(args.container)
             if args.model == "claude":
                 got = run_claude(args.container, task)
+            elif args.model == "replay-ax":
+                got = run_replay_ax(args.container, json.loads(recording.read_text())["tool_calls"])
             else:
                 got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"])
             check, eval_ms = eval_task(args.container, task["id"])
             got["stages_ms"]["eval"] = eval_ms
             success = bool(check.get("pass")) and got["error"] is None and (
-                args.model == "replay" or (got["result"] or {}).get("is_error") is False)
+                args.model != "claude" or (got["result"] or {}).get("is_error") is False)
             run = {"task": task["id"], "rep": rep, "runtime": "real-linux-container",
-                   "model": MODEL_ID if args.model == "claude" else "replay",
+                   "model": MODEL_ID if args.model == "claude" else "replay (no model)",
                    "success": success, "check": check, "error": got["error"],
                    "reset_ms": round(reset_ms, 1), "wall_ms": round(got["wall_ms"], 1),
                    "stages_ms": {k: round(v, 2) for k, v in got["stages_ms"].items()},
                    "tool_call_count": len(got["tool_calls"]),
-                   "tool_calls": got["tool_calls"], "turns": got["turns"]}
+                   "tool_calls": got["tool_calls"], "turns": got["turns"],
+                   "replay": got.get("replay")}
             if args.model == "claude" and got["result"]:
                 usage = got["result"].get("usage", {})
                 run["usage"] = {k: usage.get(k, 0) for k in (
@@ -393,7 +477,7 @@ def main() -> int:
     summary = summarise(runs) if runs else {}
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     meta = {"machine": args.machine, "runtime": "upstream computer-use MCP (repo HEAD) in a Linux arm64 "
-            "Ubuntu 24.04 desktop container (Xvfb, XFCE, AT-SPI)" if args.machine == "mac-m5" else
+            "Ubuntu 24.04 desktop container (Xvfb, XFCE, AT-SPI)" if args.machine in ("mac-m5", "vps-oracle") else
             "upstream computer-use MCP (repo HEAD) in a Linux x86-64 Ubuntu 24.04 desktop container",
             "mode": args.model, "model": MODEL_ID if args.model == "claude" else "replay (no model)",
             "system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest(),
