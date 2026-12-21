@@ -100,10 +100,18 @@ class RouteExecutor:
         if tier == "route":
             return "keys" in step or "ax_act" in step
         if tier == "visual":
-            return "template" in step and (self.route_dir / step["template"]).exists()
+            return "template" in step and self._template_path(step) is not None
         if tier == "model":
             return True
         return False
+
+    def _template_path(self, step: dict) -> Path | None:
+        """The template inside the route's directory, or None if the path escapes it."""
+        root = (self.route_dir / "templates").resolve()
+        path = (self.route_dir / step["template"]).resolve()
+        if path.parent != root or not path.exists():
+            return None
+        return path
 
     def try_ax(self, step: dict) -> tuple[bool, str]:
         t0 = time.perf_counter()
@@ -150,7 +158,8 @@ class RouteExecutor:
     def try_visual(self, step: dict) -> tuple[bool, str]:
         t0 = time.perf_counter()
         shot = self.screenshot()
-        template = cv2.imread(str(self.route_dir / step["template"]))
+        path = self._template_path(step)
+        template = cv2.imread(str(path)) if path else None
         if shot is None or template is None:
             ok, detail = False, "no screenshot or template"
         else:

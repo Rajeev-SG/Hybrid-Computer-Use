@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -38,6 +39,7 @@ MODEL_ID = "claude-haiku-5-5"
 TEMPLATE_W, TEMPLATE_H = 80, 40
 ALLOWED_KEYS = {"keypress", "type", "wait"}
 ALLOWED_AX_ACT = {"activate", "wait"}
+STEP_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
 FORBIDDEN_FIELDS = {"command", "argv", "launch", "shell", "path", "file", "route"}
 
 PROMPT = """You compile a recorded desktop run into a reusable route for the same task.
@@ -110,6 +112,8 @@ def validate(route: dict) -> None:
     for step in steps:
         if FORBIDDEN_FIELDS & set(step):
             raise ValueError(f"step {step.get('id')}: forbidden field {sorted(FORBIDDEN_FIELDS & set(step))}")
+        if not isinstance(step.get("id"), str) or not STEP_ID.fullmatch(step["id"]):
+            raise ValueError(f"step id {step.get('id')!r} is not a plain identifier")
         if step.get("id") in ids:
             raise ValueError(f"duplicate step id {step.get('id')}")
         ids.add(step.get("id"))
@@ -164,7 +168,10 @@ def cut_templates(route: dict, trace: dict, task_id: str) -> None:
         top = max(0, min(h - TEMPLATE_H, int(y) - TEMPLATE_H // 2))
         crop = img[top:top + TEMPLATE_H, left:left + TEMPLATE_W]
         name = f"{step['id']}.png"
-        cv2.imwrite(str(out_dir / name), crop)
+        target = (out_dir / name).resolve()
+        if target.parent != out_dir.resolve():
+            raise ValueError(f"template path escapes {out_dir}")
+        cv2.imwrite(str(target), crop)
         step["template"] = f"templates/{name}"
         step["template_origin"] = [left, top]
 
