@@ -1,6 +1,6 @@
 # Lane 5: semantic-first routing
 
-Result: **acceptance met** on the screenshot target (total screenshot calls down 38%, target 30%) with success unchanged at 18/18. Median screenshots per run stayed at 1, so the gain is in the tail of runs, not the typical run. Wall time fell 20% (46.7 s to 37.5 s median); the lane did not target wall time, and n=3 per task is too few to call it a settled effect.
+Result: **acceptance met** on the screenshot target (total screenshot calls down 38%, target 30%) with success unchanged at 18/18. Median screenshots per run stayed at 1, so the gain is in the tail of runs, not the typical run. **No overall speed gain was shown:** mean wall time is 43.4 s before and 43.2 s after. The median (46.7 s to 37.5 s) looks faster, but the mean does not, and n=3 per task is too few to separate it from noise. t6 got slower (mean 61.8 s to 74.7 s).
 
 ## Change
 
@@ -16,15 +16,15 @@ Real runtime: upstream `computer-use` MCP (repo HEAD, 60e24af, same server sourc
 
 Screenshot calls count GUI calls with a `screenshot` action, plus AX `observe` calls with `full` or `screenshot`.
 
-| Task | Screenshots per run before (median, all) | after (median, all) | Wall before | Wall after |
+| Task | Screenshots per run before (median, all) | after (median, all) | Wall before, mean (median) | Wall after, mean (median) |
 | --- | --- | --- | --- | --- |
-| t1 rename | 1 [1,1,1] | 1 [1,1,1] | 25.5 s | 25.8 s |
-| t2 move | 6 [2,6,9] | 1 [1,1,3] | 46.9 s | 37.5 s |
-| t3 cell | 1 [1,1,2] | 1 [2,1,1] | 35.2 s | 37.5 s |
-| t4 formula | 2 [1,3,2] | 1 [1,1,1] | 64.0 s | 42.2 s |
-| t5 setting | 1 [1,1,1] | 1 [1,1,1] | 15.5 s | 19.1 s |
-| t6 copy-paste | 1 [1,2,1] | 2 [1,2,2] | 61.8 s | 76.0 s |
-| **All (n=18)** | **median 1, mean 2.06, total 37** | **median 1, mean 1.28, total 23** | **median 46.7 s** | **median 37.5 s** |
+| t1 rename | 1 [1,1,1] | 1 [1,1,1] | 25.5 s (25.5) | 26.2 s (25.8) |
+| t2 move | 6 [2,6,9] | 1 [1,1,3] | 54.5 s (46.9) | 36.5 s (37.5) |
+| t3 cell | 1 [1,1,2] | 1 [2,1,1] | 38.3 s (35.2) | 49.2 s (37.5) |
+| t4 formula | 2 [1,3,2] | 1 [1,1,1] | 65.2 s (64.0) | 51.2 s (42.2) |
+| t5 setting | 1 [1,1,1] | 1 [1,1,1] | 15.3 s (15.5) | 21.7 s (19.1) |
+| t6 copy-paste | 1 [1,2,1] | 2 [1,2,2] | 61.8 s (61.8) | 74.7 s (76.0) |
+| **All (n=18)** | **median 1, mean 2.06, total 37** | **median 1, mean 1.28, total 23** | **mean 43.4 s (median 46.7)** | **mean 43.2 s (median 37.5)** |
 
 Success: 18/18 before, 18/18 after (all six checks passed in every run).
 
@@ -34,7 +34,7 @@ Stage medians per run (ms, before to after): model_call 10052 to 6451, tool_obse
 
 - The screenshot drop is concentrated in t2 (median 6 to 1) and t4 (2 to 1). t6 rose slightly (1 to 2), and t3 is unchanged. The effect is therefore task-dependent.
 - Only three reps per task. Per-task medians move by a single call, so the per-task differences are not reliable on their own; the total count is more stable.
-- Wall time is noisy at n=18 and was not an acceptance target. Model-call time fell, which fits fewer turns, but the turn count was not recorded by this harness, so the cause is not separated.
+- Wall time: mean is 43.4 s before and 43.2 s after, so no overall speed gain was shown. Per task, t2 and t4 are faster and t3, t5 and t6 slower; t6 is the largest (mean 61.8 s to 74.7 s). Stage medians show lower model-call time, but the turn count was not recorded, and the wall-time noise at n=3 per task is larger than these differences.
 - The before and after batches ran back to back on one container, not interleaved, so host load differs between them.
 - Model calls ran from mac-m5 (claude CLI, Haiku) against the vps container, as directed. Results are not comparable to the mac-m5 container baseline (32.2 s median), which ran on a different host.
 - The JSON `meta.runtime` string says "x86-64" because `run_real.py` only names arm64 for mac-m5. The machine is arm64.
