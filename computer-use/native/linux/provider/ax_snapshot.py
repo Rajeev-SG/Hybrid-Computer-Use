@@ -42,6 +42,7 @@ from .find_walk import TEXT_ONLY_ROLES, candidate_record, repeats_parent_text
 from .snapshot_children import (
     ChildWalk,
     child_entries,
+    closed_menu_item_count,
     closed_popup_indices,
     record_provider_errors,
     strict_child_count,
@@ -175,6 +176,19 @@ def render_tree(root, window_bounds, root_path, text_limit=DEFAULT_TEXT_LIMIT,
             or is_interactive_role(record["controlType"])
         )
 
+
+    def note_hidden_items(path, render_depth, count):
+        """Say on a menu how many of its items are not on screen."""
+        lines.append(
+            ("\t" * (render_depth + 2))
+            + "(hidden-items={}; open menu, then observe)".format(count)
+        )
+        annotations.append({
+            "parentRuntimeId": path[:],
+            "kind": "hidden_children",
+            "count": int(count),
+            "reason": "provider_children_not_rendered",
+        })
 
     def visit_impl(node, depth, path, render_depth=0, parent_text=""):
         """Visit one node; `depth` drives the budget, `render_depth` indents.
@@ -435,6 +449,12 @@ def render_tree(root, window_bounds, root_path, text_limit=DEFAULT_TEXT_LIMIT,
                 )
             return
 
+        closed_items = closed_menu_item_count(
+            walk, node, role, child_count_hint, facts)
+        if closed_items:
+            note_hidden_items(path, render_depth, closed_items)
+            return
+
         children, children_enumerable, planned_children = child_entries(
             walk, node, path, child_count_hint, facts
         )
@@ -535,17 +555,7 @@ def render_tree(root, window_bounds, root_path, text_limit=DEFAULT_TEXT_LIMIT,
         if (child_slots_seen and kept() == before_kept
                 and len(lines) == before_lines
                 and role.lower() in MENU_ROLES):
-            lines.append(
-                ("\t" * (render_depth + 2))
-                + "(hidden-items={}; open menu, then observe)".format(
-                    child_slots_seen)
-            )
-            annotations.append({
-                "parentRuntimeId": path[:],
-                "kind": "hidden_children",
-                "count": int(child_slots_seen),
-                "reason": "provider_children_not_rendered",
-            })
+            note_hidden_items(path, render_depth, child_slots_seen)
 
     def visit(node, depth, path, render_depth=0, parent_text=""):
         records_before = len(records)
