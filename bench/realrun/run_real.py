@@ -117,7 +117,7 @@ def mcp_config(container: str) -> str:
                  "bash", "-c", MCP_SERVER_CMD]}}})
 
 
-def claude_command(container: str) -> list[str]:
+def claude_command(container: str, system_prompt: str = SYSTEM_PROMPT) -> list[str]:
     exe = shutil.which("claude")
     if not exe:
         raise RuntimeError("claude CLI not found on PATH")
@@ -126,16 +126,16 @@ def claude_command(container: str) -> list[str]:
             "--verbose", "--include-partial-messages",
             "--restricted", "--strict-mcp-config", "--mcp-config", mcp_config(container),
             "--allowedTools", ",".join(TOOL_NAMES),
-            "--tools", "", "--system-prompt", SYSTEM_PROMPT,
+            "--tools", "", "--system-prompt", system_prompt,
             "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections",
             "--no-session-persistence"]
 
 
-def run_claude(container: str, task: dict) -> dict:
+def run_claude(container: str, task: dict, system_prompt: str = SYSTEM_PROMPT) -> dict:
     """One task through the model. Returns timings, tool calls and the final result event."""
     cwd = tempfile.mkdtemp(prefix="hcu-real-")
     t_spawn = time.perf_counter()
-    proc = subprocess.Popen(claude_command(container), stdin=subprocess.PIPE,
+    proc = subprocess.Popen(claude_command(container, system_prompt), stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                             bufsize=1, cwd=cwd)
     lines: queue.Queue = queue.Queue()
@@ -342,7 +342,15 @@ def main() -> int:
     parser.add_argument("--container", default="hcu-real-m5")
     parser.add_argument("--machine", default="mac-m5")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--system-extra", default=None,
+                        help="bench-only text file appended to the system prompt (lane variants); "
+                             "not product instructions")
     args = parser.parse_args()
+
+    system_prompt = SYSTEM_PROMPT
+    if args.system_extra:
+        extra = Path(args.system_extra).read_text(encoding="utf-8").rstrip()
+        system_prompt = SYSTEM_PROMPT + "\n" + extra + "\n"
 
     tasks = [t for t in TASKS if args.tasks == "all" or t["id"] in args.tasks.split(",")]
     prep = prepare(args.container)
@@ -357,7 +365,7 @@ def main() -> int:
         for rep in range(1, args.reps + 1):
             reset_ms = reset_task(args.container)
             if args.model == "claude":
-                got = run_claude(args.container, task)
+                got = run_claude(args.container, task, system_prompt)
             else:
                 got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"])
             check, eval_ms = eval_task(args.container, task["id"])
@@ -381,7 +389,7 @@ def main() -> int:
                   f"wall={run['wall_ms'] / 1000:6.2f}s model={run['stages_ms']['model_call'] / 1000:5.2f}s "
                   f"observe={run['stages_ms']['tool_observe'] / 1000:5.2f}s act={run['stages_ms']['tool_act'] / 1000:5.2f}s "
                   f"eval={run['stages_ms']['eval']:.0f}ms err={run['error']}")
-            if args.model == "claude" and success:
+            if args.model == "claude" and success and not args.system_extra:
                 # Keep the first passing run's calls as the replay recording for this task.
                 RECORDINGS.mkdir(exist_ok=True)
                 if not recording.exists() or args.reps == 1:
@@ -396,7 +404,8 @@ def main() -> int:
             "Ubuntu 24.04 desktop container (Xvfb, XFCE, AT-SPI)" if args.machine == "mac-m5" else
             "upstream computer-use MCP (repo HEAD) in a Linux x86-64 Ubuntu 24.04 desktop container",
             "mode": args.model, "model": MODEL_ID if args.model == "claude" else "replay (no model)",
-            "system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest(),
+            "system_prompt_sha256": hashlib.sha256(system_prompt.encode()).hexdigest(),
+            "system_extra": args.system_extra,
             "tasks_sha256": hashlib.sha256((REALRUN / "tasks.json").read_bytes()).hexdigest(),
             "repo_rev": subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
                                        capture_output=True, text=True).stdout.strip(),

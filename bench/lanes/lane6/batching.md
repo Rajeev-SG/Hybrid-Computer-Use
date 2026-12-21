@@ -1,0 +1,2 @@
+Batch every step whose target and input you already know into one GUI call, up to the batch limit. Split the batch only where the next step needs a fresh observation. A GUI screenshot must be the only action in its call, so take it as a separate call only when you need to see the screen.
+After an AX act call, read its returned change and diff before deciding whether another observe call is needed.
