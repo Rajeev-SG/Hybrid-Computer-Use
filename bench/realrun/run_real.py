@@ -104,7 +104,9 @@ def eval_task(container: str, task_id: str) -> tuple[dict, float]:
 def is_observe(name: str, args: dict) -> bool:
     if name.endswith("GUI"):
         actions = args.get("actions") or []
-        return bool(actions) and all(a.get("type") in OBSERVE_GUI_TYPES for a in actions)
+        # A malformed action (for example a bare string from the model) is not an observe call.
+        return bool(actions) and all(isinstance(a, dict) and a.get("type") in OBSERVE_GUI_TYPES
+                                     for a in actions)
     if name.endswith("AX"):
         return args.get("mode") in OBSERVE_AX_MODES
     return False
