@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/microsoft/Hybrid-Computer-Use/computer-use/internal/contract"
 )
@@ -385,6 +386,46 @@ func TestWaitDecidesWhenOnlyTheReadbackFailed(t *testing.T) {
 		}
 		if !withWait && !strings.HasPrefix(line, `{"ok":false,"code":"effect_unknown"`) {
 			t.Fatalf("without a wait the lost readback must stop the batch: %s", line)
+		}
+	}
+}
+
+// dialogDesktop shows a report window and, from the second listing on, a
+// focused second window of the same application with the given role.
+type dialogDesktop struct {
+	*recordingPlatformBackend
+	role     string
+	listings int
+}
+
+func (b *dialogDesktop) ObserveApps(ProviderObserveAppsRequest) (ProviderAccessibilityResult, error) {
+	b.listings++
+	if b.listings < 2 {
+		return ProviderAccessibilityResult{OK: true, Apps: editorApps(
+			testWindow{handle: testHandleReport, title: "Report", active: true})}, nil
+	}
+	apps := editorApps(testWindow{handle: testHandleReport, title: "Report"},
+		testWindow{handle: testHandleNotes, title: "Question", active: true})
+	apps[0].Windows[1].Role = b.role
+	return ProviderAccessibilityResult{OK: true, Apps: apps}, nil
+}
+
+// A dialog that the application opened needs the caller's answer, so a wait
+// for another title stops there instead of using its whole timeout. Another
+// ordinary window is no such reason.
+func TestWaitWindowStopsAtADialogOfTheApplication(t *testing.T) {
+	for role, stops := range map[string]bool{"alert": true, "frame": false} {
+		s := NewServiceWithBackend(&dialogDesktop{recordingPlatformBackend: &recordingPlatformBackend{}, role: role})
+		s.listApps()
+		started := time.Now()
+		result := s.waitForDesktopWindow(&AXBatchContext{AppRef: "a1", WindowRef: "w1"},
+			&axWait{window: "Keep", timeoutMS: 2000})
+		text := ResultText(result)
+		if !strings.Contains(text, "wait_timeout: after") || !strings.Contains(text, `"Question" (focused)`) {
+			t.Fatalf("%s: %s", role, text)
+		}
+		if early := time.Since(started) < 1800*time.Millisecond; early != stops {
+			t.Fatalf("%s: the wait took %v", role, time.Since(started))
 		}
 	}
 }
