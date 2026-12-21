@@ -33,6 +33,7 @@ from .gui_input import (
     validate_gui_actions,
 )
 from .input_primitives import InputEmissionError
+from .phase_timing import lap
 from .guard_shadow import shadow_layout_guard
 from .snapshot import capture_gui_snapshot
 from .desktop_layout import (
@@ -510,6 +511,7 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
             "input_events_emitted": False,
             "input_actions_dispatched": 0,
         }
+    lap("gui.validate")
     try:
         current_capture = capture_gui_snapshot(bounds)
     except Exception as exc:
@@ -698,6 +700,7 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 "quiescent": None,
                 "snapshot": error_snapshot,
             }
+    lap("gui.dispatch")
     try:
         settle_result = (
             wait_for_gui_settle(bounds, settle_ms)
@@ -710,11 +713,14 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 "reason": "observation_only",
             }
         )
+        lap("gui.settle")
         final_capture = (
             current_capture if observation_only else capture_gui_snapshot())
         if not final_capture.has_image:
             raise RuntimeError("full-desktop screenshot capture is unavailable")
+        lap("gui.capture_after")
         final_snapshot = final_capture.encode()
+        lap("gui.encode")
         if not final_snapshot.get("screenshotPngBase64"):
             raise RuntimeError("full-desktop screenshot encoding is unavailable")
     except Exception as exc:

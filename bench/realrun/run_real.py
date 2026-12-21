@@ -110,32 +110,41 @@ def is_observe(name: str, args: dict) -> bool:
     return False
 
 
-def mcp_config(container: str) -> str:
+def trace_env(trace_name: str) -> list[str]:
+    """Environment for the MCP child: provider phase timing and the per-run trace file.
+
+    The trace holds one tool_timing line per AX or GUI call (host and provider round trip) and the
+    provider's own phase lines, joined by request id (see bench/lanes/lane1/stage_check.py).
+    """
+    return ["-e", "COMPUTER_USE_PROVIDER_TIMING=1", "-e", f"COMPUTER_USE_TRACE_FILE={trace_name}"]
+
+
+def mcp_config(container: str, trace_name: str) -> str:
     return json.dumps({"mcpServers": {"hcu": {
         "command": "docker",
-        "args": ["exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
-                 "bash", "-c", MCP_SERVER_CMD]}}})
+        "args": ["exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", *trace_env(trace_name),
+                 container, "bash", "-c", MCP_SERVER_CMD]}}})
 
 
-def claude_command(container: str) -> list[str]:
+def claude_command(container: str, trace_name: str) -> list[str]:
     exe = shutil.which("claude")
     if not exe:
         raise RuntimeError("claude CLI not found on PATH")
     return [exe, "-p", "--model", MODEL_ID,
             "--input-format", "stream-json", "--output-format", "stream-json",
             "--verbose", "--include-partial-messages",
-            "--restricted", "--strict-mcp-config", "--mcp-config", mcp_config(container),
+            "--restricted", "--strict-mcp-config", "--mcp-config", mcp_config(container, trace_name),
             "--allowedTools", ",".join(TOOL_NAMES),
             "--tools", "", "--system-prompt", SYSTEM_PROMPT,
             "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections",
             "--no-session-persistence"]
 
 
-def run_claude(container: str, task: dict) -> dict:
+def run_claude(container: str, task: dict, trace_name: str) -> dict:
     """One task through the model. Returns timings, tool calls and the final result event."""
     cwd = tempfile.mkdtemp(prefix="hcu-real-")
     t_spawn = time.perf_counter()
-    proc = subprocess.Popen(claude_command(container), stdin=subprocess.PIPE,
+    proc = subprocess.Popen(claude_command(container, trace_name), stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                             bufsize=1, cwd=cwd)
     lines: queue.Queue = queue.Queue()
@@ -246,9 +255,10 @@ def run_claude(container: str, task: dict) -> dict:
 class Mcp:
     """Minimal JSON-RPC client over `docker exec -i ... computer-use mcp`."""
 
-    def __init__(self, container: str):
+    def __init__(self, container: str, trace_name: str):
         self.proc = subprocess.Popen(
-            ["docker", "exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
+            ["docker", "exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", *trace_env(trace_name),
+             container,
              "bash", "-c", MCP_SERVER_CMD], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True, bufsize=1)
         self._id = 0
@@ -276,10 +286,10 @@ class Mcp:
             self.proc.kill()
 
 
-def run_replay(container: str, task: dict, calls: list[dict]) -> dict:
+def run_replay(container: str, task: dict, calls: list[dict], trace_name: str) -> dict:
     timings = []
     t_start = time.perf_counter()
-    mcp = Mcp(container)
+    mcp = Mcp(container, trace_name)
     t_init = time.perf_counter()
     errors = 0
     for call in calls:
@@ -289,9 +299,12 @@ def run_replay(container: str, task: dict, calls: list[dict]) -> dict:
         ms = (time.perf_counter() - t0) * 1000
         is_error = bool(reply.get("result", {}).get("isError")) or "error" in reply
         errors += int(is_error)
-        timings.append({"name": call["name"], "observe": is_observe("mcp__hcu__" + call["name"],
-                                                                     call["input"]),
-                        "ms": ms, "is_error": is_error})
+        entry = {"name": call["name"], "observe": is_observe("mcp__hcu__" + call["name"], call["input"]),
+                 "ms": ms, "is_error": is_error}
+        if is_error:
+            content = reply.get("result", {}).get("content") or [{}]
+            entry["error_text"] = str(content[0].get("text", reply.get("error", "")))[:300]
+        timings.append(entry)
     mcp.close()
     return {
         "stages_ms": {
@@ -342,12 +355,19 @@ def main() -> int:
     parser.add_argument("--container", default="hcu-real-m5")
     parser.add_argument("--machine", default="mac-m5")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--trace-dir", default=None,
+                        help="copy each run's COMPUTER_USE_TRACE_FILE here (kept outside the repo)")
     args = parser.parse_args()
 
     tasks = [t for t in TASKS if args.tasks == "all" or t["id"] in args.tasks.split(",")]
     prep = prepare(args.container)
     out_dir = Path(args.out) if args.out else REPO / "bench" / "results" / args.machine / "real-linux-container"
     out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    trace_dir = Path(args.trace_dir) / stamp if args.trace_dir else None
+    if trace_dir:
+        trace_dir.mkdir(parents=True, exist_ok=True)
+    dx(args.container, ["mkdir", "-p", "/bench/trace"])
     runs = []
     for task in tasks:
         recording = RECORDINGS / f"{task['id']}.json"
@@ -356,10 +376,16 @@ def main() -> int:
             continue
         for rep in range(1, args.reps + 1):
             reset_ms = reset_task(args.container)
+            trace_name = f"/bench/trace/{stamp}-{task['id']}-rep{rep}.jsonl"
             if args.model == "claude":
-                got = run_claude(args.container, task)
+                got = run_claude(args.container, task, trace_name)
             else:
-                got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"])
+                got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"], trace_name)
+            trace_file = None
+            if trace_dir:
+                trace_file = str(trace_dir / Path(trace_name).name)
+                subprocess.run(["docker", "cp", f"{args.container}:{trace_name}", trace_file],
+                               capture_output=True)
             check, eval_ms = eval_task(args.container, task["id"])
             got["stages_ms"]["eval"] = eval_ms
             success = bool(check.get("pass")) and got["error"] is None and (
@@ -369,7 +395,7 @@ def main() -> int:
                    "success": success, "check": check, "error": got["error"],
                    "reset_ms": round(reset_ms, 1), "wall_ms": round(got["wall_ms"], 1),
                    "stages_ms": {k: round(v, 2) for k, v in got["stages_ms"].items()},
-                   "tool_call_count": len(got["tool_calls"]),
+                   "tool_call_count": len(got["tool_calls"]), "trace_file": trace_file,
                    "tool_calls": got["tool_calls"], "turns": got["turns"]}
             if args.model == "claude" and got["result"]:
                 usage = got["result"].get("usage", {})
@@ -391,7 +417,6 @@ def main() -> int:
                                                     indent=1) + "\n", encoding="utf-8")
 
     summary = summarise(runs) if runs else {}
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     meta = {"machine": args.machine, "runtime": "upstream computer-use MCP (repo HEAD) in a Linux arm64 "
             "Ubuntu 24.04 desktop container (Xvfb, XFCE, AT-SPI)" if args.machine == "mac-m5" else
             "upstream computer-use MCP (repo HEAD) in a Linux x86-64 Ubuntu 24.04 desktop container",
