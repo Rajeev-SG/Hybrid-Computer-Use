@@ -102,12 +102,34 @@ def open_command(target):
     return expand_command(entry.get_commandline(), argument)
 
 
+def title_names_file(title, path, home=None):
+    """Return whether a window title identifies exactly this file.
+
+    Only a title that also gives the folder does: "notes.txt" alone can be a
+    file of that name anywhere, and "meeting-notes.txt" is another file.
+    """
+    home = home or os.path.expanduser("~")
+
+    def spellings(name):
+        yield name
+        if name == home or name.startswith(home + os.sep):
+            yield "~" + name[len(home):]
+
+    # Editors mark unsaved changes in front of the name.
+    title = title.strip().lstrip("*\u2022 ")
+    if any(title == name or title.startswith(name + " ") for name in spellings(path)):
+        return True
+    folder, base = os.path.split(path)
+    return any(title.startswith("{} ({})".format(base, name)) for name in spellings(folder))
+
+
 def window_showing_file(target):
-    """The X11 id of a window whose title names the target file, or None.
+    """The X11 id of the one window that shows the target file, or None.
 
     An application that already shows the file often keeps its window in the
     background when asked again: the window manager refuses to let it take
-    focus, because the request carries no user input time.
+    focus, because the request carries no user input time. Input that follows
+    goes to the window raised here, so a doubtful match is no match.
     """
     path = _local_path(target)
     if path is None or not os.path.isfile(path):
@@ -116,11 +138,12 @@ def window_showing_file(target):
         listing = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=1)
     except Exception:
         return None
+    matches = []
     for line in listing.stdout.splitlines():
-        window_id, _desktop, _host, *title = line.split(None, 3)
-        if title and os.path.basename(path) in title[0]:
-            return window_id
-    return None
+        window_id, *rest = line.split(None, 3)
+        if len(rest) == 3 and title_names_file(rest[2], os.path.normpath(path)):
+            matches.append(window_id)
+    return matches[0] if len(matches) == 1 else None
 
 
 def launch(argv):

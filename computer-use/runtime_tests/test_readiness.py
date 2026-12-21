@@ -135,6 +135,7 @@ class GuiWaitBatchTests(unittest.TestCase):
             "stable": True, "elapsed_ms": 400, "polls": 6, "pixels": self.pixels,
             "stable_samples": 6, "stable_for_ms": 300}}
         with mock.patch.object(runtime, "desktop_bounds", return_value=self.bounds), \
+                mock.patch.object(runtime, "parse_key", return_value=([], "F2")), \
                 mock.patch.object(runtime, "execute_gui_action") as execute, \
                 mock.patch.object(runtime, "capture_window_pixels", return_value=self.pixels), \
                 mock.patch.object(runtime, "wait_until_ready", return_value=result) as wait, \
@@ -209,6 +210,25 @@ class OpenTargetTests(unittest.TestCase):
             self.assertIn(text, str(caught.exception))
             self.assertIn("File Manager Settings", str(caught.exception))
             self.assertFalse(caught.exception.input_events_emitted)
+
+    def test_only_a_title_that_names_the_file_identifies_its_window(self):
+        path, home = "/home/me/Documents/notes.txt", "/home/me"
+        for title in ("/home/me/Documents/notes.txt - Mousepad", "*~/Documents/notes.txt - Mousepad",
+                      "~/Documents/notes.txt", "notes.txt (~/Documents) - gedit"):
+            self.assertTrue(launch.title_names_file(title, path, home), title)
+        # A longer name, a copy in another folder, and a name without its
+        # folder can all be a different document.
+        for title in ("meeting-notes.txt - Mousepad", "my notes.txt - Mousepad", "notes.txt.bak - Mousepad",
+                      "/tmp/notes.txt - Mousepad", "/mnt/home/me/Documents/notes.txt - Mousepad",
+                      "notes.txt (/tmp) - gedit", "notes.txt \u2014 LibreOffice Writer", "Notes"):
+            self.assertFalse(launch.title_names_file(title, path, home), title)
+
+    def test_two_windows_that_show_the_file_are_no_answer(self):
+        with tempfile.NamedTemporaryFile() as file:
+            one = "0x01  0 host {} - Mousepad\n".format(file.name)
+            for listing, wanted in ((one, "0x01"), (one + one.replace("0x01", "0x02"), None), ("", None)):
+                with mock.patch.object(launch.subprocess, "run", return_value=mock.Mock(stdout=listing)):
+                    self.assertEqual(launch.window_showing_file(file.name), wanted)
 
     def test_exec_line_is_filled_without_a_shell(self):
         path = "/tmp/a b; touch x"

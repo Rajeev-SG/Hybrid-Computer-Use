@@ -13,17 +13,19 @@ import (
 //
 //   - a GUI batch that ends with a screenshot action: every batch already
 //     returns one;
-//   - a GUI action padded with fields that say nothing: an empty list or null,
-//     or a position or keys on a wait;
+//   - a GUI action padded with fields that say nothing: an empty list or null;
 //   - a GUI wait with a duration: that many one-second waits;
-//   - a GUI open that names its target under another field;
+//   - a GUI open that names its target as a path, file, app, name, url, text
+//     or value;
 //   - an AX observe with a query: a find;
 //   - an AX observe or find that names no window: the focused window;
 //   - an AX observe that asks for no evidence: the default tree;
 //   - an AX wait step that names no condition, after an input step: settle.
 //
 // Everything else reaches the schema unchanged and is rejected there. A
-// repair never adds input or changes the target of an input step.
+// repair never adds input or changes the target of an input step. A field
+// with a value is never dropped: a wait with a position may have been meant
+// as a click, and the input after it would then go to the wrong place.
 
 // repairToolArguments returns args, or a repaired copy.
 func (s *Service) repairToolArguments(name string, args map[string]any) map[string]any {
@@ -89,10 +91,8 @@ func trimGUIPadding(action map[string]any) (map[string]any, bool) {
 		if action["type"] == "keypress" && field == "keys" || action["type"] == "drag" && field == "path" {
 			return false
 		}
-		if list, ok := value.([]any); value == nil || ok && len(list) == 0 {
-			return true
-		}
-		return action["type"] == "wait" && (field == "x" || field == "y" || field == "keys")
+		list, ok := value.([]any)
+		return value == nil || ok && len(list) == 0
 	}
 	trimmed := map[string]any{}
 	for field, value := range action {
@@ -108,8 +108,8 @@ func guiOpenTarget(action map[string]any) (string, bool) {
 	if action["type"] != "open" || len(action) != 2 {
 		return "", false
 	}
-	for field, raw := range action {
-		if target, ok := raw.(string); ok && field != "type" && field != "target" {
+	for _, field := range []string{"path", "file", "app", "name", "url", "text", "value"} {
+		if target, ok := action[field].(string); ok {
 			return target, true
 		}
 	}

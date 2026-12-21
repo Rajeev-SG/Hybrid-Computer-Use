@@ -46,6 +46,7 @@ Per task on mac-m5, five runs per arm, median / mean seconds. Every task is fast
 - **mac-m5 was not idle.** Other work ran on it at the start (load 8 of 15 cores, falling to 3), and the model client of the Instabox run ran there too. The arms are interleaved, so this falls on both.
 - **Instabox was idle**, but the model client ran on mac-m5, so every tool call also crosses the network. That adds about 3 s per run at the start and 0.3 to 0.7 s per call, in both arms. Use it to confirm the effect on a second machine and architecture, not for absolute times.
 - On Instabox, the fifth repetition is excluded in both arms: access to the machine expired during it, so most of its runs never reached the desktop.
+- The held-out tasks use the same applications as the frozen ones. They show that the changes are not fitted to single tasks, not that they carry over to other applications. With 24 to 30 runs per cell, a small loss of reliability would go unnoticed.
 - The held-out tasks were written after reading the frozen baseline runs, but before any change to the server. The changes were tuned on the frozen tasks only. One held-out transcript was read before the end, to diagnose the failed run; nothing was changed because of it.
 
 ## Where the time went, and where it goes now
@@ -91,7 +92,7 @@ Separate run: six frozen tasks, 24 runs per arm on mac-m5, each arm adding one c
 2. **`open` action.** One call opens an application, file or folder and returns when its window is ready, instead of several turns of icons and menus.
 3. **Closed menus are skipped in tree reads.** Four fifths of the nodes read in a LibreOffice window were items of closed menus, which were then thrown away. A read takes about half the time, with the same output. Too few reads happen per task to show in the wall time.
 4. **Waits for a window stop when the application shows a dialog instead.** Rare; no measurable effect.
-5. **Argument repair.** Calls with one possible meaning are accepted instead of rejected. Alone it shows no effect, but `open` relies on it: Haiku often gives the target under another field name.
+5. **Argument repair.** Calls with one possible meaning are accepted instead of rejected; a field with a value is never dropped. Alone it shows no effect, but `open` relies on it: Haiku often gives the target under another field name.
 
 ## Failures
 
@@ -99,13 +100,22 @@ One run failed in each arm on Instabox, both on h1, both for the same reason: Th
 
 Early waits were also checked directly. After 28 desktop actions (menus, dialogs, saves, starting applications), the screen at the end of the wait was compared with the screen three seconds later. Only the panel at the top had changed, in 3 cases; no window had.
 
+The scripts of these two checks are not kept in the repository, nor is the raw data of the lanes quoted under [Tried and left out](#tried-and-left-out).
+
+## Changes after the measurement
+
+Review found two cases in which the measured server could act on the wrong thing. Both are corrected, and neither occurs in the recorded runs, so the timings were not repeated:
+
+- **A wait with a position or keys** was accepted as a plain wait. It is rejected again. No call in the 360 recorded runs has one, and every recorded `open` call is still read the same way.
+- **`open` raised a window whose title merely contained the file name**, so `notes.txt` could raise `meeting-notes.txt`. Now the title must give the folder too, and only one window may match. The text editor in the tasks shows the folder. LibreOffice does not, but no run opened a spreadsheet that was already open.
+
 ## Trade-offs
 
 - A wait can end too early if an application goes idle and changes again later by itself, for example when it waits for a server. The model then sees the intermediate screen and has to wait again. None of the test tasks uses the network, so this is not measured.
 - On a desktop with constant activity, the ready signal never comes and waits take their full time, as before.
 - Early waits and `open` work on Linux only. The macOS and Windows providers are unchanged.
 - The public tool contract grows by one action, and the tool descriptions and server instructions change. Results from before cannot be mixed with new evaluation runs.
-- `open` starts only what the desktop's own menus and file associations can start; it is not a shell. It still lets the agent skip steps on screen, which matters when a task requires a particular way of doing something.
+- `open` starts only installed desktop entries, including ones hidden from the menu, and the applications registered for a file type; it is not a shell. If no window appears within three seconds, the batch carries on, so input that follows can reach the window that was in front. It still lets the agent skip steps on screen, which matters when a task requires a particular way of doing something.
 
 ## Tried and left out
 

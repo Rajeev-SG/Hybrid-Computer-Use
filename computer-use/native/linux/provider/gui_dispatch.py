@@ -717,7 +717,8 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                     bounds, sum(item["seconds"] for item in validated[index:index + stacked]),
                     reference=before_input,
                     # A wait without input before it awaits something else, so
-                    # it keeps its full length.
+                    # an unchanged desktop does not end it. Any change does,
+                    # once the desktop rests.
                     unchanged_limit=UNCHANGED_LIMIT_SECONDS if before_input else None)
                 waited = result["elapsed_s"]
                 if result["ready"]:

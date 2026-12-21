@@ -25,8 +25,10 @@ import concurrent.futures
 import datetime as dt
 import hashlib
 import json
+import os
 import queue
 import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -50,6 +52,22 @@ SETS = {name: json.loads((REALRUN / path).read_text(encoding="utf-8"))
         for name, path in (("frozen", "tasks.json"), ("heldout", "heldout/tasks.json"))}
 MAX_TASK_SECONDS = 300.0
 STAGES = ["cli", "api_ttft", "api_decode", "tools"]
+
+
+def redact(text: str) -> str:
+    """Remove the Docker host's address: ssh and docker name it in their errors, and result files are public."""
+    host = re.sub(r"^\w+://", "", os.environ.get("DOCKER_HOST", "")).rpartition("@")[2].partition(":")[0]
+    text = re.sub(r"ssh://[^\s\"'\\\\]+", "ssh://<host>", text)
+    text = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*", "<user>@<host>", text)
+    text = re.sub(r"(ssh -l )\S+( -- )\S+", r"\1<user>\2<host>", text)
+    text = re.sub(r"(?i)((?:connect to host|resolve hostname|connection (?:to|closed by|reset by)|known hosts for) )"
+                  r"(?:(?:invalid|authenticating) user \S+ )?[\w.:-]+", r"\1<host>", text)
+    text = text.replace(host, "<host>") if host else text
+    return re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<host>", text)
+
+
+def failure_text(out: subprocess.CompletedProcess, limit: int = 300) -> str:
+    return redact(out.stdout + out.stderr)[-limit:]
 
 
 def dx(container: str, script: str, *, user: str = "agent", timeout: float = 120.0) -> subprocess.CompletedProcess:
@@ -85,7 +103,7 @@ def prepare(container: str, arms: list[dict]) -> None:
             if "screenshot_returned" in out.stdout:
                 break
         else:
-            raise RuntimeError(f"{container}: no screenshot from {arm['name']}: {out.stdout[-300:]}{out.stderr[-300:]}")
+            raise RuntimeError(f"{container}: no screenshot from {arm['name']}: {failure_text(out)}")
 
 
 def reset_task(container: str, task: dict) -> None:
@@ -102,8 +120,8 @@ def eval_task(container: str, task: dict) -> dict:
     except (ValueError, IndexError):
         if dx(container, "true").returncode != 0:
             # Lost access to the Docker host is no task failure: stop instead of recording one.
-            raise RuntimeError(f"{container} is unreachable: {out.stderr[-200:]}") from None
-        return {"pass": False, "detail": "check output unreadable: " + out.stderr[-200:]}
+            raise RuntimeError(f"{container} is unreachable: {failure_text(out)}") from None
+        return {"pass": False, "detail": "check output unreadable: " + failure_text(out)}
 
 
 def claude_command(container: str, arm: dict, trace: str) -> list[str]:
