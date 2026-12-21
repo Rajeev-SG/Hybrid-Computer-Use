@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 
 from bench.realrun.run_real import dx
 
@@ -24,7 +25,7 @@ def cli_observe(container: str, app: str) -> list[dict]:
     """Elements (role, name, bounds, depth, ...) of the app's window, in document order."""
     out = dx(container, ["bash", "-c",
                          "source /tmp/session.env; export XDG_RUNTIME_DIR=/tmp/xdg-agent; "
-                         f"computer-use observe '{app}' --json"], timeout=60)
+                         f"computer-use observe {shlex.quote(app)} --json"], timeout=60)
     try:
         payload = json.loads(out.stdout)
     except json.JSONDecodeError as exc:

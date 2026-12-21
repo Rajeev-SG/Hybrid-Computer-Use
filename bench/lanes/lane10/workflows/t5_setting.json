@@ -1,0 +1,40 @@
+{
+ "task": "t5_setting",
+ "steps": [
+  {
+   "id": "reset-apps",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "command",
+    "argv": [
+     "sh",
+     "-c",
+     "pkill -x thunar; pkill -x soffice.bin; pkill -x mousepad; true"
+    ]
+   }
+  },
+  {
+   "id": "set-theme",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "command",
+    "argv": [
+     "xfconf-query",
+     "-c",
+     "xfwm4",
+     "-p",
+     "/general/theme",
+     "-s",
+     "Kokodi"
+    ]
+   },
+   "post": {
+    "command": "test \"$(xfconf-query -c xfwm4 -p /general/theme)\" = Kokodi"
+   }
+  }
+ ]
+}

@@ -1,0 +1,166 @@
+{
+ "task": "t4_formula",
+ "steps": [
+  {
+   "id": "reset-apps",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "command",
+    "argv": [
+     "sh",
+     "-c",
+     "pkill -x thunar; pkill -x soffice.bin; pkill -x mousepad; true"
+    ]
+   }
+  },
+  {
+   "id": "calc-launch",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "launch",
+    "argv": [
+     "libreoffice",
+     "--calc",
+     "/home/agent/Documents/sales.xlsx"
+    ]
+   }
+  },
+  {
+   "id": "calc-ready",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "ax_wait",
+    "window": "sales.xlsx",
+    "timeout_ms": 60000
+   },
+   "post": {
+    "window": "sales.xlsx"
+   }
+  },
+  {
+   "id": "focus-sheet",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "ax_act",
+    "actions": [
+     {
+      "type": "activate",
+      "title": "sales.xlsx"
+     }
+    ]
+   },
+   "post": {
+    "window": "sales.xlsx"
+   }
+  },
+  {
+   "id": "set-b6",
+   "tiers": [
+    "route"
+   ],
+   "route": {
+    "kind": "gui",
+    "actions": [
+     {
+      "type": "wait"
+     },
+     {
+      "type": "wait"
+     },
+     {
+      "type": "wait"
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "CTRL",
+       "HOME"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "RIGHT"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "DOWN"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "DOWN"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "DOWN"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "DOWN"
+      ]
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "DOWN"
+      ]
+     },
+     {
+      "type": "type",
+      "text": "=SUM(B2:B4)"
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "ENTER"
+      ]
+     },
+     {
+      "type": "wait"
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "CTRL",
+       "S"
+      ]
+     },
+     {
+      "type": "wait"
+     },
+     {
+      "type": "keypress",
+      "keys": [
+       "ENTER"
+      ]
+     },
+     {
+      "type": "wait"
+     },
+     {
+      "type": "wait"
+     }
+    ]
+   },
+   "post": {
+    "command": "python3 -c \"from openpyxl import load_workbook as L; import sys; ws=L('/home/agent/Documents/sales.xlsx', data_only=False).active; f=ws['B6'].value; v=L('/home/agent/Documents/sales.xlsx', data_only=True).active['B6'].value; sys.exit(0 if (f=='=SUM(B2:B4)' and v==4500) else 1)\""
+   }
+  }
+ ]
+}

@@ -269,3 +269,57 @@ class Replayer:
         ok, text = self.gui(actions)
         report.steps.append(StepResult("GUI", ok, text[:120]))
         return ok
+
+
+# ---------------------------------------------------------------------------
+# Tiered resolution of a compiled workflow.
+#
+# A workflow step lists the tiers it may use, in order. Each tier is tried, and its result is
+# accepted only when the step's post-condition holds:
+#   ax      click the AX target (re-resolved through the live tree)
+#   route   a compiled keyboard, launch or command route for the step
+#   visual  a template re-located in the current frame (not used by the lane's tasks)
+#   model   one hand-off to a model (not used by the lane's tasks)
+# A step with no accepted tier stops the workflow.
+# ---------------------------------------------------------------------------
+
+TIERS = ("ax", "route", "visual", "model")
+
+
+@dataclass
+class TierOutcome:
+    index: int
+    tier: str | None
+    ok: bool
+    detail: str = ""
+    tried: tuple[str, ...] = ()
+
+
+class TieredRunner:
+    """Runs workflow steps through their tiers.
+
+    The executor provides available(tier, step), try_<tier>(step) -> (ok, detail) and
+    post(step) -> bool. A tier that succeeds but fails its post-condition counts as failed.
+    """
+
+    def __init__(self, executor):
+        self.executor = executor
+
+    def run(self, steps: Iterable[dict]) -> list[TierOutcome]:
+        outcomes: list[TierOutcome] = []
+        for index, step in enumerate(steps):
+            tried: list[str] = []
+            outcome = TierOutcome(index, None, False, "no tier available", ())
+            for tier in step.get("tiers", TIERS):
+                if tier not in TIERS or not self.executor.available(tier, step):
+                    continue
+                tried.append(tier)
+                ok, detail = getattr(self.executor, f"try_{tier}")(step)
+                if ok and self.executor.post(step):
+                    outcome = TierOutcome(index, tier, True, detail, tuple(tried))
+                    break
+                outcome = TierOutcome(index, None, False, detail or "post-condition failed", tuple(tried))
+            outcomes.append(outcome)
+            if not outcome.ok:
+                break
+        return outcomes

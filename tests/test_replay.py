@@ -6,6 +6,7 @@ from hcu.osworld.replay import (
     Point,
     Replayer,
     Target,
+    TieredRunner,
     clean_gui_action,
     hit_test,
     image_to_screen,
@@ -167,6 +168,72 @@ class Replay(unittest.TestCase):
             {"type": "set_value", "ref": "r8", "value": "order"}]}}])
         self.assertFalse(report.ok)
         self.assertEqual(desk.gui_calls, [])
+
+
+class FakeTiers:
+    """An executor whose tiers succeed or fail as configured."""
+
+    def __init__(self, available=("route",), results=None, post=True):
+        self.avail = set(available)
+        self.results = results or {}
+        self.post_ok = post
+        self.tried = []
+
+    def available(self, tier, step):
+        return tier in self.avail
+
+    def _try(self, tier, step):
+        self.tried.append((step["id"], tier))
+        return self.results.get((step["id"], tier), (True, tier))
+
+    def try_ax(self, step):
+        return self._try("ax", step)
+
+    def try_route(self, step):
+        return self._try("route", step)
+
+    def try_visual(self, step):
+        return self._try("visual", step)
+
+    def try_model(self, step):
+        return self._try("model", step)
+
+    def post(self, step):
+        return self.post_ok
+
+
+class TieredWorkflow(unittest.TestCase):
+    def test_first_available_tier_wins_and_later_tiers_are_not_tried(self):
+        ex = FakeTiers(available=("ax", "route"))
+        out = TieredRunner(ex).run([{"id": "s1", "tiers": ["ax", "route"], "target": {}, "route": {}}])
+        self.assertEqual((out[0].ok, out[0].tier), (True, "ax"))
+        self.assertEqual(ex.tried, [("s1", "ax")])
+
+    def test_a_tier_that_fails_its_post_condition_falls_through(self):
+        ex = FakeTiers(available=("ax", "route"))
+        ex.post_ok = False
+        out = TieredRunner(ex).run([{"id": "s1", "tiers": ["ax", "route"]}])
+        self.assertFalse(out[0].ok)
+        self.assertEqual(out[0].tried, ("ax", "route"))
+
+    def test_unavailable_tiers_are_skipped_and_the_step_fails_when_none_is_left(self):
+        ex = FakeTiers(available=("route",), results={("s1", "route"): (False, "gui error")})
+        out = TieredRunner(ex).run([{"id": "s1", "tiers": ["ax", "visual", "model", "route"]}])
+        self.assertFalse(out[0].ok)
+        self.assertEqual(out[0].detail, "gui error")
+        self.assertEqual(out[0].tried, ("route",))
+
+    def test_a_failed_step_stops_the_workflow(self):
+        ex = FakeTiers(available=("route",), results={("s1", "route"): (False, "x")})
+        out = TieredRunner(ex).run([{"id": "s1", "tiers": ["route"]}, {"id": "s2", "tiers": ["route"]}])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(ex.tried, [("s1", "route")])
+
+    def test_unknown_tier_names_are_ignored(self):
+        ex = FakeTiers(available=("route",))
+        out = TieredRunner(ex).run([{"id": "s1", "tiers": ["hand", "route"]}])
+        self.assertTrue(out[0].ok)
+        self.assertEqual(out[0].tier, "route")
 
 
 if __name__ == "__main__":
