@@ -5,13 +5,12 @@ Runs the upstream `computer-use` MCP server (repo HEAD, built for linux/arm64 or
 Linux provider. Nothing in the path is simulated. The desktop, the accessibility tree, the screenshots,
 the input and the checks are all real.
 
-Two modes, same six tasks (`tasks.json`, the cua-benchmark prompts t1-t6 with `tasks/setup.sh` and
-`tasks/check.py` from that set):
+Haiku drives every run through the Claude subscription CLI. Two task sets:
 
-| Mode | Model | What it measures |
+| Set | Files | Use |
 | --- | --- | --- |
-| `claude` | claude-haiku-5-5 through the Claude subscription (claude CLI) | the whole loop: model turns, AX and GUI calls, checks |
-| `replay` | none | the recorded tool calls of the first passing `claude` run of each task, sent to the same server with no model: runtime stages only |
+| `frozen` (t1-t6) | `tasks.json`, `tasks/` | development and headline numbers |
+| `heldout` (h1-h6) | `heldout/` | headline numbers only, reported separately; do not read its transcripts while tuning |
 
 ## Setup (done once per Docker host)
 
@@ -25,14 +24,20 @@ bench/realrun/build_image.sh artifacts/computer-use-linux-arm64 hcu-real-desktop
 docker run -d --name hcu-real-m5 --shm-size=1g --memory=4g --cpus=3 hcu-real-desktop:arm64
 ```
 
-Run:
+Run. Each arm is one server binary; build one per tree you want to compare:
 
 ```bash
-lockf -k /tmp/m5-browser.lock uv run python bench/realrun/run_real.py --model claude --reps 3 --machine mac-m5
-lockf -k /tmp/m5-browser.lock uv run python bench/realrun/run_real.py --model replay --reps 3 --machine mac-m5
+uv run python bench/realrun/run_real.py --reps 5 --set all --containers hcu-real \
+  --arm base=artifacts/base --arm new=artifacts/new --out bench/results/<machine>/<name>.json
 ```
 
-Results: `bench/results/<machine>/real-linux-container/<model>-<UTC time>.json`.
+All arms run a task back to back in the same container, in an order that rotates, so a slow host or a slow
+provider falls on every arm alike. Several containers (`--containers a,b`) finish sooner but share the CPU;
+use one container on a quiet machine for headline numbers. The result file holds every run with its turns,
+tool calls and server timers, a summary per arm and set, and the paired saving against the first arm with a
+bootstrap 95% interval.
+
+`recordings/` holds recorded tool calls from the first baseline. This runner does not replay them.
 
 ## Things that were not obvious (and fixed in this recipe)
 
@@ -40,21 +45,23 @@ Results: `bench/results/<machine>/real-linux-container/<model>-<UTC time>.json`.
   registered as `hcu`, so the tools are `mcp__hcu__AX` and `mcp__hcu__GUI`.
 - The MCP child must load the desktop session first (`source /tmp/session.env; exec computer-use mcp`).
   Started bare, the provider fails with `provider_startup_failed`.
-- The first screenshot right after the desktop starts can fail while XFCE settles. `prepare()` makes a
-  bounded number of warm-up calls.
+- XFCE needs 20 to 30 s after its start before the panel and the desktop icons are there. `prepare()` waits
+  for both and for a screenshot that succeeds.
 - The subscription CLI runs with `--tools ""`. Only the two MCP tools remain. Without it, the built-in
   tools (including a shell) come back, which the no-shell variant must not have.
 - Each MCP result for a screenshot carries the base64 image as text in the JSON, so `result_chars` is
   not a token count. Use the turn usage for tokens.
 
-## Stage definitions (real runtime)
+## Stages
 
-- `startup`: from spawning the claude CLI to its first stream event (CLI start, MCP handshake, tool search).
-- `model_call`: sum over model turns of message start to message stop (includes time to first token).
-- `tool_observe`: sum over AX `apps`, `observe`, `find` calls and GUI calls whose actions are only
-  `screenshot` or `zoom`. Round trip from the message that issued the call to its tool result.
-- `tool_act`: all other AX and GUI calls, including the settle waits inside GUI calls (`wait` actions).
-- `eval`: `check.py` run in the container after the task.
-- `teardown`: closing the CLI after its result.
+The stages partition the wall time, from sending the prompt to the result event, without overlap:
 
-`tool_*` times are sums over calls. Parallel tool calls overlap, so their sum can exceed wall time.
+- `cli`: the CLI before each API request, and its tail after the last message;
+- `api_ttft`: from the API request (`requesting` status event) to `message_start`;
+- `api_decode`: `message_start` to `message_stop`;
+- `tools`: `message_stop` to the last tool result of that message.
+
+`server_ms` splits the tool time with the server's own timers: `gui.wait` is time inside requested waits,
+`gui.settle` the stillness check after input, `snapshot.render_tree` the accessibility tree read, and so on.
+A tool's time must not be measured from the `message_stop` of an earlier turn or by summing calls of one
+message: the calls of one message run one after another, and the sum then exceeds the wall time.
