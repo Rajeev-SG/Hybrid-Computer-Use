@@ -11,7 +11,7 @@ import subprocess
 
 from .foundation import OperationFailure
 
-MAX_CANDIDATES = 12
+MAX_CANDIDATES = 60
 
 
 def _failure(message):

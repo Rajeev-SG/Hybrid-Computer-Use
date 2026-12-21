@@ -13,6 +13,8 @@ import (
 //
 //   - a GUI batch that ends with a screenshot action: every batch already
 //     returns one;
+//   - a GUI action padded with fields that say nothing: an empty list or null,
+//     or a position or keys on a wait;
 //   - a GUI wait with a duration: that many one-second waits;
 //   - a GUI open that names its target under another field;
 //   - an AX observe with a query: a find;
@@ -46,6 +48,10 @@ func repairGUIArguments(args map[string]any) map[string]any {
 		if !ok {
 			return args
 		}
+		if trimmed, ok := trimGUIPadding(action); ok {
+			action, raw = trimmed, trimmed
+			changed = true
+		}
 		switch action["type"] {
 		case "screenshot":
 			if index > 0 && index == len(actions)-1 && len(action) == 1 {
@@ -73,6 +79,28 @@ func repairGUIArguments(args map[string]any) map[string]any {
 	copied := contract.CloneObject(args)
 	copied["actions"] = repaired
 	return copied
+}
+
+// trimGUIPadding removes fields without meaning from an action. Models that
+// fill every field of the action union send them. The keys of a keypress and
+// the path of a drag are what the action is about, so they stay.
+func trimGUIPadding(action map[string]any) (map[string]any, bool) {
+	padding := func(field string, value any) bool {
+		if action["type"] == "keypress" && field == "keys" || action["type"] == "drag" && field == "path" {
+			return false
+		}
+		if list, ok := value.([]any); value == nil || ok && len(list) == 0 {
+			return true
+		}
+		return action["type"] == "wait" && (field == "x" || field == "y" || field == "keys")
+	}
+	trimmed := map[string]any{}
+	for field, value := range action {
+		if !padding(field, value) {
+			trimmed[field] = value
+		}
+	}
+	return trimmed, len(trimmed) < len(action)
 }
 
 // guiOpenTarget reads the target of an open that gives it under another name.
