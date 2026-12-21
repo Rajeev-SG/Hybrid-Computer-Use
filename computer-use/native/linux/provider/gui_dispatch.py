@@ -649,7 +649,11 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 )
                 if remaining:
                     time.sleep(remaining)
+                lap("gui.input_barrier")
             execute_gui_action(action)
+            # Pre-action checks and the action itself. A wait action is the
+            # model's requested pause; anything else is real input.
+            lap("gui.wait" if action_type == "wait" else "gui.input")
             dispatched += 1
             if action_type in GUI_INPUT_ACTION_TYPES:
                 input_actions_dispatched += 1
@@ -665,6 +669,7 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 and validated[index + 1]["type"] in GUI_INPUT_ACTION_TYPES
             ):
                 time.sleep(GUI_KEYBOARD_ACTION_INTERVAL_SECONDS)
+                lap("gui.input_pacing")
         except Exception as exc:
             explicit_partial = (
                 getattr(exc, "events_emitted", False)
@@ -700,7 +705,7 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 "quiescent": None,
                 "snapshot": error_snapshot,
             }
-    lap("gui.dispatch")
+    lap("gui.dispatch_tail")
     try:
         settle_result = (
             wait_for_gui_settle(bounds, settle_ms)

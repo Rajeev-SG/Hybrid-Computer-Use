@@ -52,10 +52,11 @@ def check_call(call: dict, timings: dict[str, dict]) -> dict:
     total = float(call["total_ms"])
     roundtrip = float(call["provider_roundtrip_ms"])
     host = float(call["host_ms"])
-    missing = [rid for rid in call.get("request_ids", []) if rid not in timings]
+    request_ids = call.get("request_ids") or []
+    missing = [rid for rid in request_ids if rid not in timings]
     phases: dict[str, float] = {}
     provider_total = 0.0
-    for rid in call.get("request_ids", []):
+    for rid in request_ids:
         body = timings.get(rid)
         if body is None:
             continue
@@ -83,6 +84,7 @@ def main(argv: list[str]) -> int:
     result = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
     calls: list[dict] = []
     runs_checked = 0
+    count_mismatch = []
     for run in result["runs"]:
         trace = run.get("trace_file")
         if not trace or not Path(trace).exists():
@@ -90,12 +92,17 @@ def main(argv: list[str]) -> int:
         runs_checked += 1
         records = read_trace(Path(trace))
         timings = provider_timings(records)
-        for record in records:
-            if record.get("kind") == "tool_timing":
-                item = check_call(record, timings)
-                item["task"] = run["task"]
-                item["rep"] = run["rep"]
-                calls.append(item)
+        run_calls = [check_call(r, timings) for r in records if r.get("kind") == "tool_timing"]
+        # The server logs its calls in the order the client sent them, so the
+        # i-th tool_timing line is the i-th client tool call.
+        client = run.get("tool_calls", [])
+        if len(client) != len(run_calls):
+            count_mismatch.append((run["task"], run["rep"], len(client), len(run_calls)))
+        for index, item in enumerate(run_calls):
+            item["task"] = run["task"]
+            item["rep"] = run["rep"]
+            item["client_ms"] = client[index]["ms"] if index < len(client) and len(client) == len(run_calls) else None
+            calls.append(item)
 
     if not calls:
         print("no tool_timing lines found; run with --trace-dir")
@@ -106,12 +113,17 @@ def main(argv: list[str]) -> int:
         return round(statistics.median(c[key] for c in calls), 2)
 
     phase_names = sorted({name for c in calls for name in c["phases_ms"]})
+    paired = [c for c in calls if c["client_ms"] is not None]
     summary = {
         "source": argv[1],
         "runs_with_trace": runs_checked,
+        "runs_with_call_count_mismatch": count_mismatch,
         "calls": len(calls),
         "calls_passing": passed,
         "tolerance_pct": TOLERANCE * 100,
+        "unlapped_share_pct": round(100 * sum(c["unlapped_ms"] for c in calls) / sum(c["total_ms"] for c in calls), 2),
+        "median_client_round_trip_ms": round(statistics.median(c["client_ms"] for c in paired), 2) if paired else None,
+        "median_server_total_ms_paired": round(statistics.median(c["total_ms"] for c in paired), 2) if paired else None,
         "median_total_ms": med("total_ms"),
         "median_host_ms": med("host_ms"),
         "median_ipc_ms": med("ipc_ms"),

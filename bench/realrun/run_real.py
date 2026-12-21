@@ -48,7 +48,9 @@ SYSTEM_PROMPT = (
 OBSERVE_AX_MODES = {"apps", "observe", "find"}
 OBSERVE_GUI_TYPES = {"screenshot", "zoom"}
 MAX_TASK_SECONDS = 300.0
-STAGES = ["startup", "model_call", "tool_observe", "tool_act", "eval", "teardown"]
+# Stages that partition the wall time, then the two outside it (eval and teardown).
+STAGES = ["startup", "model_ttft", "model_decode", "tool_observe", "tool_act", "finish"]
+OUTSIDE_WALL = ["eval", "teardown"]
 
 
 def dx(container: str, argv: list[str], *, stdin: str | None = None, timeout: float = 120.0,
@@ -141,7 +143,15 @@ def claude_command(container: str, trace_name: str) -> list[str]:
 
 
 def run_claude(container: str, task: dict, trace_name: str) -> dict:
-    """One task through the model. Returns timings, tool calls and the final result event."""
+    """One task through the model. Returns the stage timeline, tool calls and the final result event.
+
+    Stages are intervals on one timeline, so they do not overlap. Each model turn starts when the
+    previous phase ended (the send, or the last tool result), so model_ttft is the wait for the
+    first token: CLI, request and first delta. model_decode runs from the first delta to message_stop.
+    tool_observe and tool_act cover the message_stop that issued the calls to the last result, split
+    by call kind. finish runs from the last phase to the result event. A tool call starts when the
+    message that issued it stops, not when the assistant event arrives.
+    """
     cwd = tempfile.mkdtemp(prefix="hcu-real-")
     t_spawn = time.perf_counter()
     proc = subprocess.Popen(claude_command(container, trace_name), stdin=subprocess.PIPE,
@@ -160,10 +170,8 @@ def run_claude(container: str, task: dict, trace_name: str) -> dict:
         {"type": "text", "text": task["prompt"]}]}}) + "\n")
     proc.stdin.flush()
 
-    turns: list[dict] = []
-    current: dict | None = None
-    last_stop: float | None = None
-    first_start: float | None = None
+    turns: list[dict] = []          # one dict per model message, in order
+    current: dict | None = None     # the message being streamed
     tool_uses: dict[str, dict] = {}
     tool_results: dict[str, tuple[float, bool, int]] = {}
     result_event: dict | None = None
@@ -191,21 +199,21 @@ def run_claude(container: str, task: dict, trace_name: str) -> dict:
             ev = obj.get("event", {})
             et = ev.get("type")
             if et == "message_start":
-                current = {"start": stamp, "ttft": None}
-                if first_start is None:
-                    first_start = stamp
+                current = {"start": stamp, "ttft": None, "stop": None}
+                turns.append(current)
             elif et == "content_block_delta" and current is not None and current["ttft"] is None:
                 current["ttft"] = stamp
             elif et == "message_stop" and current is not None:
                 current["stop"] = stamp
-                last_stop = stamp
-                turns.append(current)
                 current = None
         elif kind == "assistant":
+            # The assistant event can land before its message_stop, so the call is tied to
+            # the message that is open now, or the last one closed, and starts at that stop.
+            turn = current if current is not None else (turns[-1] if turns else None)
             for block in obj.get("message", {}).get("content", []):
                 if block.get("type") == "tool_use":
                     tool_uses[block["id"]] = {"name": block["name"], "input": block.get("input", {}),
-                                              "t_start": last_stop}
+                                              "turn": turn}
         elif kind == "user":
             content = obj.get("message", {}).get("content")
             if isinstance(content, list):
@@ -230,26 +238,54 @@ def run_claude(container: str, task: dict, trace_name: str) -> dict:
         result = tool_results.get(tid)
         if result is None:
             continue
-        start = call["t_start"] if call["t_start"] is not None else t_send
+        turn = call["turn"] or {}
+        start = turn.get("stop") or result[0]
         tool_timing.append({"name": call["name"].split("__")[-1], "input": call["input"],
                             "observe": is_observe(call["name"], call["input"]),
+                            "turn": turns.index(call["turn"]) if call["turn"] in turns else None,
+                            "start": start, "end": result[0],
                             "ms": (result[0] - start) * 1000, "is_error": result[1],
                             "result_chars": result[2]})
+    stages = timeline_stages(t_send, t_end, turns, tool_timing)
     return {
-        "stages_ms": {
-            "startup": ((first_start or t_send) - t_spawn) * 1000,
-            "model_call": sum((t["stop"] - t["start"]) * 1000 for t in turns if "stop" in t),
-            "tool_observe": sum(c["ms"] for c in tool_timing if c["observe"]),
-            "tool_act": sum(c["ms"] for c in tool_timing if not c["observe"]),
-            "teardown": (t_closed - t_end) * 1000,
-        },
+        "stages_ms": stages,
         "wall_ms": (t_end - t_send) * 1000,
         "turns": [{"ttft_ms": (t["ttft"] - t["start"]) * 1000 if t["ttft"] else None,
-                   "ms": (t["stop"] - t["start"]) * 1000} for t in turns if "stop" in t],
-        "tool_calls": tool_timing,
+                   "ms": (t["stop"] - t["start"]) * 1000} for t in turns if t["stop"] is not None],
+        "tool_calls": [{k: v for k, v in c.items() if k not in ("start", "end", "turn")}
+                       for c in tool_timing],
         "result": result_event,
         "error": error,
+        "teardown_ms": (t_closed - t_end) * 1000,
     }
+
+
+def timeline_stages(t_send: float, t_end: float, turns: list[dict], calls: list[dict]) -> dict:
+    """Split [t_send, t_end] into stages that do not overlap and sum to the wall time."""
+    stages = {name: 0.0 for name in STAGES}
+    cursor = t_send  # the request for the next turn starts when the previous phase ended
+    for index, turn in enumerate(turns):
+        if turn["stop"] is None:
+            continue
+        ttft = turn["ttft"] or turn["stop"]
+        stages["model_ttft"] += (ttft - cursor) * 1000
+        stages["model_decode"] += (turn["stop"] - ttft) * 1000
+        mine = [c for c in calls if c["turn"] == index]
+        tool_end = turn["stop"]
+        if mine:
+            tool_end = max(turn["stop"], max(c["end"] for c in mine))
+            wall = (tool_end - turn["stop"]) * 1000
+            # Calls of one message run together; split the phase by call time when kinds differ.
+            weights = {True: 0.0, False: 0.0}
+            for c in mine:
+                weights[c["observe"]] += max(c["ms"], 0.0)
+            total_weight = weights[True] + weights[False]
+            observe_share = weights[True] / total_weight if total_weight else 0.0
+            stages["tool_observe"] += wall * observe_share
+            stages["tool_act"] += wall * (1 - observe_share)
+        cursor = tool_end
+    stages["finish"] += (t_end - cursor) * 1000
+    return {k: round(v, 3) for k, v in stages.items()}
 
 
 class Mcp:
@@ -305,20 +341,25 @@ def run_replay(container: str, task: dict, calls: list[dict], trace_name: str) -
             content = reply.get("result", {}).get("content") or [{}]
             entry["error_text"] = str(content[0].get("text", reply.get("error", "")))[:300]
         timings.append(entry)
+    t_loop = time.perf_counter()
     mcp.close()
+    t_closed = time.perf_counter()
+    # No model: the wall is MCP start plus the calls, which run one after another.
     return {
         "stages_ms": {
             "startup": (t_init - t_start) * 1000,
-            "model_call": 0.0,
+            "model_ttft": 0.0,
+            "model_decode": 0.0,
             "tool_observe": sum(c["ms"] for c in timings if c["observe"]),
             "tool_act": sum(c["ms"] for c in timings if not c["observe"]),
-            "teardown": 0.0,
+            "finish": 0.0,
         },
-        "wall_ms": (time.perf_counter() - t_start) * 1000,
+        "wall_ms": (t_loop - t_start) * 1000,
         "turns": [],
         "tool_calls": timings,
         "result": None,
         "error": None if errors == 0 else f"{errors} tool call(s) returned an error",
+        "teardown_ms": (t_closed - t_loop) * 1000,
     }
 
 
@@ -388,6 +429,8 @@ def main() -> int:
                                capture_output=True)
             check, eval_ms = eval_task(args.container, task["id"])
             got["stages_ms"]["eval"] = eval_ms
+            got["stages_ms"]["teardown"] = got.pop("teardown_ms")
+            stage_sum = sum(got["stages_ms"][k] for k in STAGES)
             success = bool(check.get("pass")) and got["error"] is None and (
                 args.model == "replay" or (got["result"] or {}).get("is_error") is False)
             run = {"task": task["id"], "rep": rep, "runtime": "real-linux-container",
@@ -395,6 +438,7 @@ def main() -> int:
                    "success": success, "check": check, "error": got["error"],
                    "reset_ms": round(reset_ms, 1), "wall_ms": round(got["wall_ms"], 1),
                    "stages_ms": {k: round(v, 2) for k, v in got["stages_ms"].items()},
+                   "stage_sum_gap_pct": round(abs(stage_sum - got["wall_ms"]) / got["wall_ms"] * 100, 2),
                    "tool_call_count": len(got["tool_calls"]), "trace_file": trace_file,
                    "tool_calls": got["tool_calls"], "turns": got["turns"]}
             if args.model == "claude" and got["result"]:
@@ -404,13 +448,14 @@ def main() -> int:
                 run["final_text_tail"] = str(got["result"].get("result", ""))[-200:]
             runs.append(run)
             print(f"{task['id']:<14} rep{rep} {args.model:<6} success={success!s:<5} calls={run['tool_call_count']} "
-                  f"wall={run['wall_ms'] / 1000:6.2f}s model={run['stages_ms']['model_call'] / 1000:5.2f}s "
+                  f"wall={run['wall_ms'] / 1000:6.2f}s ttft={run['stages_ms']['model_ttft'] / 1000:5.2f}s "
+                  f"decode={run['stages_ms']['model_decode'] / 1000:5.2f}s "
                   f"observe={run['stages_ms']['tool_observe'] / 1000:5.2f}s act={run['stages_ms']['tool_act'] / 1000:5.2f}s "
                   f"eval={run['stages_ms']['eval']:.0f}ms err={run['error']}")
             if args.model == "claude" and success:
                 # Keep the first passing run's calls as the replay recording for this task.
                 RECORDINGS.mkdir(exist_ok=True)
-                if not recording.exists() or args.reps == 1:
+                if not recording.exists():
                     recording.write_text(json.dumps({"task": task["id"], "source_model": MODEL_ID,
                                                      "tool_calls": [{"name": c["name"], "input": c["input"]}
                                                                     for c in got["tool_calls"]]},

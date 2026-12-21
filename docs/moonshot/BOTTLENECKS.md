@@ -32,22 +32,37 @@ Per task, median wall time (seconds) and median tool calls:
 
 Overall median 32.2 s per task, mean 30.4 s. Success 18/18 (checks pass and the model signalled done).
 
-Stage time per run, with each stage's share of wall time. Shares add to more than 100% because tool calls are summed and can overlap.
+**Correction (lane 1).** The stage table this section used to carry was wrong. The harness started each tool call at the previous turn's stop, so a tool time included the previous tool, the model's time to first token and this turn's decode. Shares summed to more than 100%, and the per-call medians (observe 2.8 s, act 5.3 s) were inflated by the same error. The corrected figures below use non-overlapping stages on one timeline, which sum to wall exactly. Tool times come from the server's own timers.
 
-| Stage | Median per run | Share of wall | What it is |
-| --- | --- | --- | --- |
-| tool_act | 45.6 s | 133% | 141 AX and GUI action calls, median 5.3 s each. Includes the settle waits in GUI calls. |
-| tool_observe | 18.0 s | 69% | 103 observe calls (AX apps/observe/find, GUI screenshot), median 2.8 s each |
-| model_call | 6.2 s | 21% | about 10.7 model turns per run, median 0.54 s per turn |
-| startup | 0.9 s | 3% | claude CLI start and MCP handshake, including one ToolSearch round trip |
-| teardown | 0.2 s | 1% | closing the CLI |
-| eval | 0.2 s | 0.6% | `check.py` in the container |
+Harness timeline, claude-haiku-5-5, real-linux, mac-m5, 6 tasks x 3 reps (n = 18, 18/18 success). Median wall 32.9 s per run.
 
-Top three stages by share of wall: tool_act, tool_observe, model_call. Those are the runtime's own costs, so the bottleneck is the desktop runtime, not the model.
+| Stage | Median per run | Share of wall |
+| --- | --- | --- |
+| model_ttft (CLI, request and wait for first token) | 7.8 s | 27.4% |
+| model_decode (first token to message stop) | 4.7 s | 18.7% |
+| tool_observe (AX and GUI screenshot calls) | 3.8 s | 11.9% |
+| tool_act (AX and GUI action calls) | 12.5 s | 42.0% |
+| finish | 0.0 s | 0.0% |
+
+Server timers, per run (median, n = 18, about 12.5 calls and 9.5 model turns per run):
+
+| Server stage | Median per run | Share of wall |
+| --- | --- | --- |
+| all AX and GUI calls, total | 17.9 s | 54% |
+| GUI model-requested `wait` actions | 12.0 s | 36% |
+| GUI settle after a batch | 2.2 s | 7% |
+| GUI real input (click, type, key, pacing) | 1.0 s | 3% |
+| AX calls other than the wait | 0.7 s | 2% |
+| GUI capture, layout | 0.5 s | 2% |
+| GUI encode | 0.2 s | 1% |
+
+Per call, server medians: observe 0.11 s (104 calls), act 2.46 s (144 calls). Most act time is the model's own `wait` actions (116 of 156 GUI calls contain one).
 
 Token profile (real-linux, per run median): new input 20 tokens, cache creation 14.5k, cache read 114k, output 1.9k. The large cache reads are the tool schemas, the system prompt and the growing conversation. Caching works: almost every input token is a cache read.
 
 ## 2. Replay (real-linux, mac-m5, no model)
+
+Lane 1 note: on this host, most replay runs now hit a full-desktop capture failure in the first GUI call, which the Haiku runs do not. The figures below predate that and are not used for lane 1 decisions; see the lane 1 result for the current replay state.
 
 Same runtime, recorded tool calls, no model. Success 6/18: the recorded GUI actions use fixed coordinates and assume the first run's window layout. Failures are layout drift, not runtime errors. The stage costs are still valid for runtime-only measurement.
 
@@ -72,29 +87,32 @@ The simulated numbers do not transfer to HCU. Use the real-linux numbers for dec
 
 | Stage | Measured (real-linux unless marked) | Theoretical floor | Gap and what closes it |
 | --- | --- | --- | --- |
-| Observe: screenshot capture and AX tree | 2.8 s median per observe call | one display frame, about 17 ms at 60 Hz, plus the tree walk | About 160x. Most of it is in the AX and capture path. Not yet split by stage: the server does not report its own timings, so the round trip is all we have. A lane should add in-server timers. |
+| Observe: screenshot capture and AX tree | 0.11 s median per observe call (server timers, n = 104) | one display frame, about 17 ms at 60 Hz, plus the tree walk | A screenshot observe costs about 50 ms of server time in the replay: layout sampling about 20 ms, encode about 23 ms, pixel capture about 3 ms. The AX application listing costs about 60 ms. |
 | Encode (PNG/JPEG, base64) | not split out in real-linux; simulated 2.6 ms PNG, 1.1 ms JPEG at 1280x800 | about 1 ms JPEG | Small. Matters more at full-screen size; a JPEG first-pass could halve it. |
 | Accessibility tree size | simulated: 800 rows = 54.6k characters (about 13.7k tokens at 4 chars/token, estimated) | the subtree the action needs | Token diet is the lever: the tree is the largest prompt component in the simulated h1 task. Real AX token counts not yet measured. |
-| Action and settle | act median 5.3 s per call; GUI calls carry explicit `wait` actions | the app's real readiness time, 0 for a ready UI | Large. Each act call waits for fixed waits. Event-driven settle is the target. |
-| Model call | median 0.54 s per turn (real-linux, includes TTFT and decode); TTFT not reliable from this log | provider TTFT plus output length / decode speed | Provider-side. About 10.7 turns per run. |
-| Round trips | 10.7 model turns and 12.5 tool calls per run | the minimal plan: 1 to 2 turns per task in the simulated plans | Batching and speculative actions. The simulated gap is 2x turns. |
+| Action and settle | act median 2.5 s per call (server, n = 144); the model's `wait` actions are about 12 s per run | the app's real readiness time, 0 for a ready UI | Large. Each act call waits for fixed waits. Event-driven settle is the target. |
+| Model call | about 0.8 s time to first token and 0.5 s decode per turn (harness timeline, n = 18 runs) | provider TTFT plus output length / decode speed | Provider-side. The first token includes the CLI and request, which the stream does not split. About 9.5 turns per run. |
+| Round trips | 9.5 model turns and 12.5 tool calls per run (n = 18) | the minimal plan: 1 to 2 turns per task in the simulated plans | Batching and speculative actions. The simulated gap is 2x turns. |
 | VM or container boot / snapshot | not measured: no x86 KVM host; the Linux container starts in seconds (not timed) | container restore from a warm desktop | Blocked for OSWorld QEMU timings (no KVM anywhere in the fleet). |
 | Teardown | 0.2 s per run | 0 for a warm session | Minor. |
 | Startup (CLI and MCP handshake) | 0.9 s per run (real-linux) | 0 when the session stays warm | Minor; a persistent MCP session removes it. |
 
 ## 5. What is out of our control, and what a faster provider would change
 
-Out of our control: provider time to first token and decode speed. In the simulated loop, model calls were 82% of wall time; in the real-linux run they were 21%, because the desktop runtime dominates. So model speed is a minor lever on the real runtime: observe and act stages account for about 200% of wall time (summed), against 21% for the model.
+Out of our control: provider time to first token and decode speed. In the simulated loop, model calls were 82% of wall time. In the real-linux run, the corrected harness timeline puts model time (first token plus decode) at 46% of wall and tool time at 54%, so model speed is a real lever, though the model-requested waits are larger.
 
 Quantified (simulated loop, to bound the effect, not a provider claim): the simulated Haiku model call averages about 1.1 s, with decode about 0.23 s (about 100 output tokens). A provider that decodes 3x faster would save about 0.15 s per call, or about 0.25 s per run for 1.7 calls per run. Against a real-linux run of 32 s per task, that is under 1%. Cutting time to first token by 100 ms saves about 0.1 s per call, similarly small. A faster provider does not change the bottleneck; the desktop stages do.
 
 ## 6. Where the time goes, in order
 
-1. Act calls with fixed waits: 133% of wall (summed).
-2. Observe calls (AX and screenshot round trips): 69%.
-3. Model turns: 21%.
+Corrected shares of wall (real-linux, claude-haiku-5-5, n = 18):
 
-The first two stages are runtime. Lane 1 (see LANES.md) is the real-runtime instrumentation: in-server timers, so the observe and act stages can be split into capture, tree, encode, dispatch and settle.
+1. Model-requested `wait` actions inside GUI calls: 36%.
+2. Model time to first token: 27%, and decode: 19%.
+3. Settle after GUI batches: 7%.
+4. Observe calls (AX and screenshot): 12% of wall. Real input, capture, layout and encode are each 3% or less.
+
+Lane 1 added the in-server timers that split these stages (see `bench/lanes/lane1/`). The waits are the first target: they are the model's own pauses, so a lane that reduces them (or lets the model stop waiting when the UI is ready) moves the wall time most.
 
 ## Fallback: mac-m5 real macOS binary
 
