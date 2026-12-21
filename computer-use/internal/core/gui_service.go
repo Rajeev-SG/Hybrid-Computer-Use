@@ -132,7 +132,11 @@ func (s *Service) gui(actions any, settleMS int) ToolCallResult {
 		// inferred about input.
 		return guiError(contract.AXCodeRuntimeError, "", err.Error(), GUIScreenshotCall)
 	}
-	return s.guiResponse(*response)
+	result := s.guiResponse(*response)
+	if response.OK && guiBatchCanEmitInput(providerActions) {
+		s.attachGUISettledTree(&result)
+	}
+	return result
 }
 
 // GUIScreenshotCall is the GUI observation call. It is the hint for every

@@ -43,3 +43,21 @@ Results are in `baseline/` and `batching/` (per-run JSON, same harness).
 - `gofmt` clean. `go vet` and `go test` were not clean on this Mac, and the failures are in packages this lane did not touch (`internal/core` text read, `internal/provider` Darwin launch, `internal/transport`, and the Python SDK test).
 - `tests/` (root pytest): 458 passed, 16 failed, 33 skipped. No failing test imports `bench/realrun`.
 - `computer-use/runtime_test.py` could not run here: it needs the `gi` module.
+
+## Runtime lever: GUI input results carry the focused window's tree (opt-in)
+
+Step 1, from the 36 recorded runs above: 399 model turns, 79 act-then-observe pairs in the call sequence. 67 of those pairs are a GUI input batch followed by an AX observe. The pair count is an upper bound on removable turns, because a pair may share one model message.
+
+Step 2: `COMPUTER_USE_GUI_SETTLED_TREE=1` makes a successful GUI input batch also return the tree of the focused window. The full-desktop screenshot that GUI results already carry stays the fallback. The switch is off by default, so the tool schema, descriptions and default results are unchanged and the contract golden is not regenerated. `run_real.py --gui-settled-tree` sets it.
+
+Step 3: same six tasks, 3 reps per arm, same binary, no prompt addendum, mac-m5, claude-haiku-5-5, real-linux.
+
+| Metric | Switch off | Switch on |
+| --- | --- | --- |
+| Success | 17/18 | 18/18 |
+| Model turns per run (median / mean) | 9 / 10.9 | 10 / 11.6 |
+| Tool calls per run (median) | 11.5 | 11.5 |
+| Act-then-observe pairs (all 18 runs) | 44 | 45 |
+| Wall time per task (median) | 31.0 s | 31.4 s |
+
+Result: no turn saving. The model still issues the AX observe after a GUI batch even when the tree is already in the result. The turn-count difference is within run-to-run noise. The lever is not kept as a recommendation; it stays in the tree as an opt-in switch for later experiments.

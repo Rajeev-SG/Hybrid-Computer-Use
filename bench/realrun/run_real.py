@@ -48,6 +48,8 @@ SYSTEM_PROMPT = (
 OBSERVE_AX_MODES = {"apps", "observe", "find"}
 OBSERVE_GUI_TYPES = {"screenshot", "zoom"}
 MAX_TASK_SECONDS = 300.0
+# Extra `docker exec -e` arguments for the MCP child (opt-in runtime switches, set by --gui-settled-tree).
+EXTRA_EXEC_ENV: list[str] = []
 STAGES = ["startup", "model_call", "tool_observe", "tool_act", "eval", "teardown"]
 
 
@@ -113,7 +115,7 @@ def is_observe(name: str, args: dict) -> bool:
 def mcp_config(container: str) -> str:
     return json.dumps({"mcpServers": {"hcu": {
         "command": "docker",
-        "args": ["exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
+        "args": ["exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", *EXTRA_EXEC_ENV, container,
                  "bash", "-c", MCP_SERVER_CMD]}}})
 
 
@@ -248,7 +250,7 @@ class Mcp:
 
     def __init__(self, container: str):
         self.proc = subprocess.Popen(
-            ["docker", "exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
+            ["docker", "exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", *EXTRA_EXEC_ENV, container,
              "bash", "-c", MCP_SERVER_CMD], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, text=True, bufsize=1)
         self._id = 0
@@ -342,10 +344,14 @@ def main() -> int:
     parser.add_argument("--container", default="hcu-real-m5")
     parser.add_argument("--machine", default="mac-m5")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--gui-settled-tree", action="store_true",
+                        help="run the server with COMPUTER_USE_GUI_SETTLED_TREE=1 (opt-in runtime lever)")
     parser.add_argument("--system-extra", default=None,
                         help="bench-only text file appended to the system prompt (lane variants); "
                              "not product instructions")
     args = parser.parse_args()
+    if args.gui_settled_tree:
+        EXTRA_EXEC_ENV[:] = ["-e", "COMPUTER_USE_GUI_SETTLED_TREE=1"]
 
     system_prompt = SYSTEM_PROMPT
     if args.system_extra:
@@ -406,6 +412,7 @@ def main() -> int:
             "mode": args.model, "model": MODEL_ID if args.model == "claude" else "replay (no model)",
             "system_prompt_sha256": hashlib.sha256(system_prompt.encode()).hexdigest(),
             "system_extra": args.system_extra,
+            "gui_settled_tree": args.gui_settled_tree,
             "tasks_sha256": hashlib.sha256((REALRUN / "tasks.json").read_bytes()).hexdigest(),
             "repo_rev": subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
                                        capture_output=True, text=True).stdout.strip(),
