@@ -40,9 +40,15 @@ jobs:
           GOOS=windows go vet ./...
 
   macos-native:
-    runs-on: macos-15
+    # Runs on the owner's Mac runner. Fork PRs never reach it.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'Rajeev-SG')
+    runs-on: [self-hosted, macOS, arm64]
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      # Hosted macos-15 images ship Xcode 26.2 at this path; the owner's Mac has Xcode 26.6 installed as Xcode.app.
+      DEVELOPER_DIR: ${{ runner.environment == 'github-hosted' && '/Applications/Xcode_26.2.app/Contents/Developer' || '/Applications/Xcode.app/Contents/Developer' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
