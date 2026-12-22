@@ -7,7 +7,9 @@
   limit.
 - Linux GUI `open` starts an application by name, or opens a file, folder or
   URL with its default application, and returns when the window is ready.
-  When no window comes to the front, later input in the batch is not sent.
+  Later input in the batch is sent only when the window in front belongs to
+  that application, by its process or window class and never by its title.
+  When that is not so, or not known, the batch stops and says why.
   Its field is `path`; other names, such as `target`, are still understood.
 - A Linux GUI `wait` keeps its full length when an application with a window
   has used the network since the input, so it does not end before a slow web

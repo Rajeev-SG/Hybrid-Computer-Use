@@ -210,10 +210,11 @@ class OpenBatchTests(unittest.TestCase):
         ready = {"ready": True, "elapsed_s": 3.0, "changed": False, "settle": {
             "stable": True, "elapsed_ms": 3000, "polls": 60, "pixels": self.pixels,
             "stable_samples": 60, "stable_for_ms": 3000}}
+        application = mock.Mock(**{"owns.return_value": True})
         with mock.patch.object(runtime, "desktop_bounds", return_value=self.bounds), \
                 mock.patch.object(runtime, "parse_key", return_value=([], "ENTER")), \
                 mock.patch.object(runtime, "execute_gui_action") as execute, \
-                mock.patch.object(runtime, "open_command", return_value=["app"]), \
+                mock.patch.object(runtime, "open_command", return_value=application), \
                 mock.patch.object(runtime, "launch"), \
                 mock.patch.object(runtime, "window_showing_file", return_value=shown), \
                 mock.patch.object(runtime, "request_window_activation"), \
@@ -232,14 +233,13 @@ class OpenBatchTests(unittest.TestCase):
             response, execute = self.run_open(following, self.old, self.old)
             execute.assert_not_called()
             self.assertFalse(response["ok"])
-            self.assertIn("no window came to the front", response["error"])
+            self.assertIn("it showed no new window", response["error"])
             self.assertTrue(response["effect_unknown"])
 
     def test_input_follows_a_window_that_came_to_the_front(self):
         for after, shown in (({"windowIds": {"0x1", "0x2", "0x3"}, "activeWindow": "0x3"}, None),
                              ({"windowIds": {"0x1", "0x2"}, "activeWindow": "0x2"}, None),
-                             (self.old, "0x00000001"),  # it already was in front
-                             (None, None)):  # no window list to judge by
+                             (self.old, "0x00000001")):  # it already was in front
             response, execute = self.run_open([self.enter], self.old, after, shown)
             self.assertTrue(response["ok"], response)
             execute.assert_called_once()
@@ -308,11 +308,12 @@ class OpenTargetTests(unittest.TestCase):
             self.assertFalse(launch.title_names_file(title, path, home), title)
 
     def test_two_windows_that_show_the_file_are_no_answer(self):
+        application = mock.Mock(shows_pages=False, **{"owns.return_value": True})
         with tempfile.NamedTemporaryFile() as file:
             one = "0x01  0 host {} - Mousepad\n".format(file.name)
             for listing, wanted in ((one, "0x01"), (one + one.replace("0x01", "0x02"), None), ("", None)):
                 with mock.patch.object(launch.subprocess, "run", return_value=mock.Mock(stdout=listing)):
-                    self.assertEqual(launch.window_showing_file(file.name), wanted)
+                    self.assertEqual(launch.window_showing_file(file.name, application), wanted)
 
     def test_exec_line_is_filled_without_a_shell(self):
         path = "/tmp/a b; touch x"

@@ -39,8 +39,8 @@ tool calls and server timers, a summary per arm and set, and the paired saving a
 bootstrap 95% interval. Git ignores `bench/results/`.
 
 `checks/` holds scripted checks without a model, for use inside a container: `menu_dialog_freeze.py` (does
-Thunar survive a menu item that opens a dialog?) and `slow_pages.py` (does a wait end before a slow page is
-there?). Copy the folder and the binaries in, load `/tmp/session.env`, and run them there.
+Thunar survive a menu item that opens a dialog?), `slow_pages.py` (does a wait end before a slow page is
+there?) and `open_ownership.py` (does `open` send later input only to the application it opened?). Copy the folder and the binaries in, load `/tmp/session.env`, and run them there.
 
 `recordings/` holds recorded tool calls from the first baseline. This runner does not replay them.
 

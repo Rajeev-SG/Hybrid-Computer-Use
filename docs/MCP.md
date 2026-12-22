@@ -946,7 +946,14 @@ its next change may still be on the way. `open`, on Linux only, resolves `path` 
 installed desktop entries and file associations, never as a command line. It
 takes an application name, path or URL and returns when the window is ready,
 after at most 10 seconds, which count toward the wait limit. Network use
-extends it by at most 3 seconds. `settle_ms` (default 800, at most
+extends it by at most 3 seconds. The rest of the batch runs only when the
+window in front belongs to the application that `open` resolved: its process
+was started by this `open` or runs the same program, or its window class is
+the application's. A title is no evidence, because a web page or document
+chooses it. Otherwise, also when the owner cannot be determined, the call
+fails, says why and sends no later input. A file that the application already
+shows is raised; windows of a web browser are never matched by title.
+`settle_ms` (default 800, at most
 3000) sets how long the final screenshot waits for visual stillness.
 
 Every provider scales the screenshot to fit within 1366x768, the size the
