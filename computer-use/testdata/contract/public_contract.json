@@ -9,7 +9,7 @@
             "listChanged": false
           }
         },
-        "instructions": "Two tools for the running desktop. AX reads and operates application windows through accessibility: it lists windows, returns controls as rN refs, acts on them, and waits with wait steps. GUI takes full-desktop screenshots and sends pixel input. Use AX for named controls, values, menus, dialogs, windows, and keys. Use GUI for pixels, canvases, dragging, and controls that AX does not expose; after one targeted AX find misses a visible control, use GUI for it. Send all desktop input (window activation, keys, text, mouse) through these tools, not shell input utilities or scripted accessibility calls: the tools check the target window before input and report what changed, and outside input makes their refs and diffs stale. After GUI input, read AX again before reusing refs.",
+        "instructions": "Two tools for the running desktop. AX reads and operates application windows through accessibility: it lists windows, returns controls as rN refs, acts on them, and waits with wait steps. GUI takes full-desktop screenshots and sends pixel input. Use AX for named controls, values, menus, dialogs, windows, and keys. Use GUI for pixels, canvases, dragging, and controls that AX does not expose; after one targeted AX find misses a visible control, use GUI for it. Send all desktop input (window activation, keys, text, mouse) through these tools, not shell input utilities or scripted accessibility calls: the tools check the target window before input and report what changed, and outside input makes their refs and diffs stale. After GUI input, read AX again before reusing refs. On Linux, when the application, file, or folder to work in is known, begin with GUI open: one call replaces finding its icon, menu, or path on screen.",
         "protocolVersion": "2025-03-26",
         "serverInfo": {
           "name": "computer-use",
@@ -26,7 +26,7 @@
             "listChanged": false
           }
         },
-        "instructions": "Two tools for the running desktop. AX reads and operates application windows through accessibility: it lists windows, returns controls as rN refs, acts on them, and waits with wait steps. GUI takes full-desktop screenshots and sends pixel input. Use AX for named controls, values, menus, dialogs, windows, and keys. Use GUI for pixels, canvases, dragging, and controls that AX does not expose; after one targeted AX find misses a visible control, use GUI for it. Send all desktop input (window activation, keys, text, mouse) through these tools, not shell input utilities or scripted accessibility calls: the tools check the target window before input and report what changed, and outside input makes their refs and diffs stale. After GUI input, read AX again before reusing refs.",
+        "instructions": "Two tools for the running desktop. AX reads and operates application windows through accessibility: it lists windows, returns controls as rN refs, acts on them, and waits with wait steps. GUI takes full-desktop screenshots and sends pixel input. Use AX for named controls, values, menus, dialogs, windows, and keys. Use GUI for pixels, canvases, dragging, and controls that AX does not expose; after one targeted AX find misses a visible control, use GUI for it. Send all desktop input (window activation, keys, text, mouse) through these tools, not shell input utilities or scripted accessibility calls: the tools check the target window before input and report what changed, and outside input makes their refs and diffs stale. After GUI input, read AX again before reusing refs. On Linux, when the application, file, or folder to work in is known, begin with GUI open: one call replaces finding its icon, menu, or path on screen.",
         "protocolVersion": "2025-06-18",
         "serverInfo": {
           "name": "computer-use",
@@ -304,7 +304,7 @@
             "openWorldHint": false,
             "title": "Desktop screenshot and input"
           },
-          "description": "Full-desktop screenshot and pixel input. {\"actions\":[{\"type\":\"screenshot\"}]} alone observes; {\"type\":\"zoom\",\"region\":[x0,y0,x1,y1]} alone enlarges a frame region. Each input batch is checked before input and returns one final screenshot. x/y are pixels of the latest full-desktop image from GUI or AX full/screenshot, which return the same frame. type/keypress go to the current focus; click the field first. Batch actions planned from one screenshot; end after an action that may open, close, or move a window, then plan the rest from the returned image. GUI cannot address windows; AX activates and closes them by title. wait is one second with no observation, at most 20 s per batch. Errors return code and hint; gui_frame_stale means no input: replan from the returned screenshot. Example: {\"actions\":[{\"type\":\"type\",\"text\":\"hello\"},{\"type\":\"keypress\",\"keys\":[\"ENTER\"]}]}",
+          "description": "Full-desktop screenshot and pixel input. {\"actions\":[{\"type\":\"screenshot\"}]} alone observes; {\"type\":\"zoom\",\"region\":[x0,y0,x1,y1]} alone enlarges a frame region. Each input batch is checked before input and returns one final screenshot. x/y are pixels of the latest full-desktop image from GUI or AX full/screenshot, which return the same frame. type/keypress go to the current focus; click the field first. On Linux, open starts an app by name or opens a file or folder by path: prefer it to menus and folder clicks. End a batch after an action that may open, close, or move a window; plan the rest from the result. AX activates and closes windows by title. wait is one second at most, less once the desktop reacted; at most 20 s per batch. Errors return code and hint; gui_frame_stale means no input: replan. Example: {\"actions\":[{\"type\":\"type\",\"text\":\"hello\"},{\"type\":\"keypress\",\"keys\":[\"ENTER\"]}]}",
           "inputSchema": {
             "description": "One screenshot or zoom action observes; otherwise run an input batch.",
             "oneOf": [
@@ -679,12 +679,32 @@
                           "properties": {
                             "type": {
                               "const": "wait",
-                              "description": "Wait exactly one second without an intermediate observation; do not stack waits.",
+                              "description": "Wait up to one second for the desktop to react and rest.",
                               "type": "string"
                             }
                           },
                           "required": [
                             "type"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "target": {
+                              "description": "Name, path or URL.",
+                              "pattern": "\\S",
+                              "type": "string"
+                            },
+                            "type": {
+                              "const": "open",
+                              "description": "Linux: open an app, file, folder or URL; wait for its window.",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "target"
                           ],
                           "type": "object"
                         }
@@ -1648,7 +1668,7 @@
         "result": {
           "content": [
             {
-              "text": "{\"ok\":false,\"code\":\"invalid_argument\",\"path\":\"actions[0].ms\",\"message\":\"actions[0] wait does not accept fields: \\\"ms\\\"; accepted fields: type\",\"hint\":\"{\\\"type\\\":\\\"wait\\\"}\",\"input_emitted\":false,\"completed\":0,\"requested\":1}",
+              "text": "{\"ok\":false,\"code\":\"runtime_error\",\"message\":\"desktop unavailable in contract test\",\"hint\":\"{\\\"actions\\\":[{\\\"type\\\":\\\"screenshot\\\"}]}\",\"input_emitted\":false,\"completed\":0,\"requested\":1}",
               "type": "text"
             }
           ],
@@ -1751,7 +1771,7 @@
         "result": {
           "content": [
             {
-              "text": "{\"ok\":false,\"code\":\"invalid_argument\",\"path\":\"actions[0].type\",\"message\":\"actions[0].type \\\"bogus\\\" is unsupported; it must be click, double_click, move, drag, scroll, type, keypress, or wait\",\"hint\":\"{\\\"type\\\":\\\"click\\\",\\\"x\\\":640,\\\"y\\\":412}\",\"input_emitted\":false,\"completed\":0,\"requested\":1}",
+              "text": "{\"ok\":false,\"code\":\"invalid_argument\",\"path\":\"actions[0].type\",\"message\":\"actions[0].type \\\"bogus\\\" is unsupported; it must be click, double_click, move, drag, scroll, type, keypress, wait, or open\",\"hint\":\"{\\\"type\\\":\\\"click\\\",\\\"x\\\":640,\\\"y\\\":412}\",\"input_emitted\":false,\"completed\":0,\"requested\":1}",
               "type": "text"
             }
           ],

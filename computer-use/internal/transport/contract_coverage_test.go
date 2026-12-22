@@ -23,7 +23,7 @@ var axWaitSubjects = []string{"window", "query", "ref", "text"}
 
 // cliJSONOnly lists published items that the CLI sends only through
 // act --json or gui --json. Every other item has a shorthand.
-var cliJSONOnly = map[string]bool{"gui:drag": true, "gui:scroll": true, "gui:wait": true}
+var cliJSONOnly = map[string]bool{"gui:drag": true, "gui:scroll": true, "gui:wait": true, "gui:open": true}
 
 func publishedInventory(t *testing.T) map[string]bool {
 	t.Helper()

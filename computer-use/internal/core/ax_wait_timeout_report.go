@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // windowWaitTimeout reports a window wait that did not hold. The message
@@ -16,8 +17,9 @@ import (
 // application.
 func (s *Service) windowWaitTimeout(
 	context *AXBatchContext, wait *axWait, inventory *axWindowInventory, readError string, attempts int,
+	waited time.Duration,
 ) ToolCallResult {
-	head := fmt.Sprintf("wait_timeout: after %dms ", wait.timeoutMS)
+	head := fmt.Sprintf("wait_timeout: after %dms ", waited.Milliseconds())
 	if inventory == nil || readError != "" {
 		result := axAssertionResult(head+"the window list could not be read: "+readError, true,
 			"observation_incomplete", attempts, 0)

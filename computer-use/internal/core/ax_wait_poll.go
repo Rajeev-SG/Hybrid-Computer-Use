@@ -26,13 +26,23 @@ func (s *Service) runAXWait(context *AXBatchContext, wait *axWait) ToolCallResul
 	}
 }
 
+// axWaitDialogRest is how long a dialog of the batch application must hold
+// focus before a window wait gives up on another title.
+const axWaitDialogRest = 700 * time.Millisecond
+
 // waitForDesktopWindow polls the top-level windows of the whole desktop:
 // a window may belong to another process, and an application that exits and
 // starts again has a new one.
+//
+// It gives up before the timeout when the batch application has opened a
+// dialog with another title: the application waits for an answer, which only
+// the caller can give.
 func (s *Service) waitForDesktopWindow(context *AXBatchContext, wait *axWait) ToolCallResult {
 	deadline := time.Now().Add(time.Duration(wait.timeoutMS) * time.Millisecond)
 	attempts := 0
 	lastError := ""
+	started := time.Now()
+	dialogRef, dialogSince := "", started
 	for {
 		attempts++
 		inventory, failure := s.listDesktopWindows(false)
@@ -75,11 +85,38 @@ func (s *Service) waitForDesktopWindow(context *AXBatchContext, wait *axWait) To
 			}
 			return result
 		}
-		if !time.Now().Before(deadline) {
-			return s.windowWaitTimeout(context, wait, inventory, lastError, attempts)
+		blocking := ""
+		if !wait.gone {
+			blocking = axBlockingDialog(context, inventory)
+		}
+		if blocking != dialogRef {
+			dialogRef, dialogSince = blocking, time.Now()
+		}
+		blocked := dialogRef != "" && time.Since(dialogSince) >= axWaitDialogRest
+		if blocked || !time.Now().Before(deadline) {
+			waited := time.Duration(wait.timeoutMS) * time.Millisecond
+			if blocked {
+				waited = time.Since(started)
+			}
+			return s.windowWaitTimeout(context, wait, inventory, lastError, attempts, waited)
 		}
 		time.Sleep(axWaitPollInterval)
 	}
+}
+
+// axBlockingDialog returns the focused dialog that the batch application
+// opened over the batch window, or "".
+func axBlockingDialog(context *AXBatchContext, inventory *axWindowInventory) string {
+	if context == nil || inventory == nil {
+		return ""
+	}
+	for _, window := range inventory.windows {
+		if window.active && window.appRef == context.AppRef && window.ref != context.WindowRef &&
+			modalWindowRole(window.role) {
+			return window.ref
+		}
+	}
+	return ""
 }
 
 // waitForQuery polls every visible window of the batch application with

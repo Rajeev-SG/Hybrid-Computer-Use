@@ -426,7 +426,10 @@ class GUISettleAndFrameGuardCases:
                     runtime, "desktop_layout_state",
                     side_effect=[layout_b]), \
                 mock.patch.object(
-                    runtime, "execute_gui_action", side_effect=execute):
+                    runtime, "execute_gui_action", side_effect=execute), \
+                mock.patch.object(
+                    runtime, "wait_until_ready",
+                    return_value={"ready": False, "elapsed_s": 1.0}) as wait:
             response = runtime.perform_gui(
                 [
                     {"type": "click", "x": 1, "y": 2},
@@ -439,7 +442,8 @@ class GUISettleAndFrameGuardCases:
         self.assertFalse(response["ok"])
         self.assertIn("changed during the batch", response["error"])
         self.assertEqual(response["failureCode"], "stale_gui_frame")
-        self.assertEqual(executed, ["click", "wait"])
+        self.assertEqual(executed, ["click"])
+        wait.assert_called_once()
         self.assertIn("before action 3", response["error"])
         self.assertEqual(response["dispatched"], 2)
         self.assertTrue(response["input_events_emitted"])

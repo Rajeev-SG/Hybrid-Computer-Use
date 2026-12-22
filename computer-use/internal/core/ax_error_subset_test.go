@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/microsoft/Hybrid-Computer-Use/computer-use/internal/contract"
 )
@@ -360,7 +361,7 @@ func TestWindowWaitTimeoutRejectsStaleInventoryAfterReadFailure(t *testing.T) {
 	}}}
 	for _, gone := range []bool{false, true} {
 		wait := &axWait{window: "Find & Replace", gone: gone, timeoutMS: 1000}
-		result := NewService().windowWaitTimeout(nil, wait, inventory, "provider disconnected", 2)
+		result := NewService().windowWaitTimeout(nil, wait, inventory, "provider disconnected", 2, time.Second)
 		if !result.IsError || result.StructuredContent["assertion_status"] != "observation_incomplete" {
 			t.Fatalf("unreadable final sample was treated as a predicate result: %#v", result)
 		}
@@ -381,7 +382,7 @@ func TestWindowWaitTimeoutHandlesUnboundDesktopWait(t *testing.T) {
 		{ref: "w9", title: "Move/Copy Sheet", active: true},
 	}}
 	result := NewService().windowWaitTimeout(nil,
-		&axWait{window: "Move or Copy Sheet", timeoutMS: 1000}, inventory, "", 1)
+		&axWait{window: "Move or Copy Sheet", timeoutMS: 1000}, inventory, "", 1, time.Second)
 	if result.IsError || result.StructuredContent["assertion_status"] != "predicate_false" {
 		t.Fatalf("complete inventory should disprove the exact predicate: %#v", result)
 	}

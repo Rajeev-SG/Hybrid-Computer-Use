@@ -1,26 +1,34 @@
-"""Real-runtime bench: the upstream computer-use MCP server inside a Linux desktop container.
+"""Real-runtime bench: Haiku drives the computer-use MCP server inside a Linux desktop container.
 
-    uv run python bench/realrun/run_real.py --model claude --reps 3 --machine mac-m5
-    uv run python bench/realrun/run_real.py --model replay --reps 3 --machine mac-m5
+    uv run python bench/realrun/run_real.py --reps 3 --containers hcu-a,hcu-b \\
+        --arm base=artifacts/base-linux-arm64 --arm new=artifacts/new-linux-arm64
 
---model claude  claude-haiku-5-5 (Claude subscription, claude CLI) drives the AX and GUI
-                tools of `computer-use mcp`, which runs as an MCP child inside the container.
---model replay  the tool calls recorded from the first passing claude run of each task are
-                sent to the same server with no model, so the runtime stages are measured alone.
+Each arm is one server binary, optionally with a system prompt addendum (name=binary@file) and server
+environment (--arm-env name:KEY=VALUE). Every task and rep is one block: all arms run it back to back in
+the same container, in an order that rotates per block, so drift in the host or the provider falls on every
+arm alike. With several containers the blocks are spread over them; use one container for headline timings.
 
-Stage times come from the runtime itself: MCP round trips for each AX or GUI call, classed
-observe (screen or tree read) or act (input, including the settle inside GUI calls). Model
-turns come from the stream-json event timestamps. Every number is labelled real-runtime.
+Stages partition the wall time (send of the prompt to the result event) without overlap:
+
+- cli: the CLI before each API request (`requesting` status event), plus the tail after the last message;
+- api_ttft: API request sent to message_start (upload, queue, prompt processing);
+- api_decode: message_start to message_stop;
+- tools: message_stop to the last tool result of that message. The server's own trace splits this further
+  (server_ms): `wait` is time inside requested waits, `settle` the stillness check after input, and so on.
 """
 
 from __future__ import annotations
 
 import argparse
+import collections
+import concurrent.futures
 import datetime as dt
 import hashlib
 import json
 import os
 import queue
+import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -31,384 +39,340 @@ from pathlib import Path
 
 REALRUN = Path(__file__).resolve().parent
 REPO = REALRUN.parent.parent
-TASKS = json.loads((REALRUN / "tasks.json").read_text(encoding="utf-8"))
-RECORDINGS = REALRUN / "recordings"
 MODEL_ID = "claude-haiku-5-5"
 # "computer-use" is a reserved MCP server name in the Claude CLI, so the server is registered as "hcu".
 TOOL_NAMES = ["mcp__hcu__AX", "mcp__hcu__GUI"]
-# The server needs the desktop session variables from the container's session file (without them
-# the provider fails to start); bash loads them, then execs the server.
-MCP_SERVER_CMD = "source /tmp/session.env; exec computer-use mcp"
 # Product base policy verbatim, plus one line: this bench exposes no shell channel.
 SYSTEM_PROMPT = (
     (REPO / "instructions" / "base.md").read_text(encoding="utf-8").rstrip()
     + "\n\nThis run exposes only the AX and GUI tools (no shell). When the task is done, "
       "end with TASK_COMPLETE.\n"
 )
-OBSERVE_AX_MODES = {"apps", "observe", "find"}
-OBSERVE_GUI_TYPES = {"screenshot", "zoom"}
+SETS = {name: json.loads((REALRUN / path).read_text(encoding="utf-8"))
+        for name, path in (("frozen", "tasks.json"), ("heldout", "heldout/tasks.json"))}
 MAX_TASK_SECONDS = 300.0
-STAGES = ["startup", "model_call", "tool_observe", "tool_act", "eval", "teardown"]
+STAGES = ["cli", "api_ttft", "api_decode", "tools"]
 
 
-def dx(container: str, argv: list[str], *, stdin: str | None = None, timeout: float = 120.0,
-       interactive: bool = False) -> subprocess.CompletedProcess:
-    cmd = ["docker", "exec"] + (["-i"] if interactive else []) + [
-        "-u", "agent", "-e", "HOME=/home/agent", container] + argv
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout)
+def redact(text: str) -> str:
+    """Remove the Docker host's address: ssh and docker name it in their errors, and result files are public."""
+    host = re.sub(r"^\w+://", "", os.environ.get("DOCKER_HOST", "")).rpartition("@")[2].partition(":")[0]
+    text = re.sub(r"ssh://[^\s\"'\\\\]+", "ssh://<host>", text)
+    text = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*", "<user>@<host>", text)
+    text = re.sub(r"(ssh -l )\S+( -- )\S+", r"\1<user>\2<host>", text)
+    text = re.sub(r"(?i)((?:connect to host|resolve hostname|connection (?:to|closed by|reset by)|known hosts for) )"
+                  r"(?:(?:invalid|authenticating) user \S+ )?[\w.:-]+", r"\1<host>", text)
+    text = text.replace(host, "<host>") if host else text
+    return re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<host>", text)
 
 
-def prepare(container: str) -> dict:
-    """Copy task files in, make sure the XFCE desktop is up, and warm the GUI capture."""
-    info = {"desktop_started": False, "warmup_attempts": 0}
-    subprocess.run(["docker", "exec", "--user", "root", container, "bash", "-c",
-                    "mkdir -p /bench && chown agent /bench"], check=True, capture_output=True)
-    for name in ("tasks.json", "check.py", "setup.sh"):
-        src = REALRUN / ("tasks" if name != "tasks.json" else "") / name
-        subprocess.run(["docker", "cp", str(src), f"{container}:/bench/{name}"], check=True,
-                       capture_output=True)
-    subprocess.run(["docker", "exec", "--user", "root", container, "chown", "-R", "agent", "/bench"],
-                   capture_output=True)
-    alive = dx(container, ["bash", "-c", "pgrep -x xfwm4 >/dev/null && echo up || echo down"])
-    if alive.stdout.strip() != "up":
-        dx(container, ["bash", "-c", "/usr/local/bin/start_desktop.sh"], timeout=60)
-        info["desktop_started"] = True
-    # The first capture right after the session starts can fail while XFCE settles; retry a
-    # bounded number of times (each attempt is a full MCP call, not a shell sleep).
-    for attempt in range(1, 4):
-        info["warmup_attempts"] = attempt
-        out = dx(container, ["bash", "-c", "source /tmp/session.env; computer-use call GUI "
-                 "--args '{\"actions\":[{\"type\":\"screenshot\"}]}'"], timeout=120)
-        if '\\"ok\\":true' in out.stdout or '"ok\\":true' in out.stdout or "screenshot_returned" in out.stdout:
+def failure_text(out: subprocess.CompletedProcess, limit: int = 300) -> str:
+    return redact(out.stdout + out.stderr)[-limit:]
+
+
+def dx(container: str, script: str, *, user: str = "agent", timeout: float = 120.0) -> subprocess.CompletedProcess:
+    return subprocess.run(["docker", "exec", "-u", user, "-e", f"HOME={'/root' if user == 'root' else '/home/agent'}",
+                           container, "bash", "-c", script], capture_output=True, text=True, timeout=timeout)
+
+
+def docker_cp(src: Path, container: str, dst: str) -> None:
+    subprocess.run(["docker", "cp", str(src), f"{container}:{dst}"], check=True, capture_output=True)
+
+
+def prepare(container: str, arms: list[dict]) -> None:
+    """Copy the binaries and task files in, make sure the desktop is up, and warm each server once."""
+    dx(container, "mkdir -p /bench/trace /bench/heldout", user="root")
+    for name in ("tasks/setup.sh", "tasks/check.py", "heldout/setup.sh", "heldout/check.py"):
+        docker_cp(REALRUN / name, container, "/bench/" + name.replace("tasks/", ""))
+    for arm in arms:
+        docker_cp(arm["binary"], container, f"/usr/local/bin/cu-{arm['name']}")
+    dx(container, "chmod 0755 /usr/local/bin/cu-*; chown -R agent /bench", user="root")
+    if dx(container, "pgrep -x xfwm4").returncode != 0:
+        dx(container, "/usr/local/bin/start_desktop.sh", timeout=60)
+    # XFCE draws its panel and desktop icons well after the window manager is up.
+    for _ in range(3000):
+        if dx(container, "pgrep -x xfdesktop && pgrep -x xfce4-panel").returncode == 0:
             break
-    info["warmup_ok"] = "screenshot_returned" in out.stdout
-    return info
+    else:
+        raise RuntimeError(f"{container}: XFCE did not start")
+    for arm in arms:
+        # Captures fail until XFCE has finished starting; each attempt is a full server call.
+        for _ in range(60):
+            out = dx(container, f"source /tmp/session.env; cu-{arm['name']} call GUI "
+                                "--args '{\"actions\":[{\"type\":\"screenshot\"}]}'")
+            if "screenshot_returned" in out.stdout:
+                break
+        else:
+            raise RuntimeError(f"{container}: no screenshot from {arm['name']}: {failure_text(out)}")
 
 
-def reset_task(container: str) -> float:
-    t0 = time.perf_counter()
-    dx(container, ["bash", "-c", "source /tmp/session.env; bash /bench/setup.sh"], timeout=120)
-    return (time.perf_counter() - t0) * 1000
+def reset_task(container: str, task: dict) -> None:
+    extra = "bash /bench/heldout/setup.sh" if task["set"] == "heldout" else \
+        "xfconf-query -c xfwm4 -p /general/workspace_count -s 4"
+    dx(container, f"source /tmp/session.env; bash /bench/setup.sh; {extra}; true")
 
 
-def eval_task(container: str, task_id: str) -> tuple[dict, float]:
-    t0 = time.perf_counter()
-    out = dx(container, ["bash", "-c", f"source /tmp/session.env; python3 /bench/check.py {task_id}"], timeout=120)
-    elapsed = (time.perf_counter() - t0) * 1000
+def eval_task(container: str, task: dict) -> dict:
+    script = "/bench/heldout/check.py" if task["set"] == "heldout" else "/bench/check.py"
+    out = dx(container, f"source /tmp/session.env; python3 {script} {task['id']}")
     try:
-        return json.loads(out.stdout.strip().splitlines()[-1]), elapsed
+        return json.loads(out.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return {"pass": False, "detail": "check output unreadable: " + out.stderr[-200:]}, elapsed
+        if dx(container, "true").returncode != 0:
+            # Lost access to the Docker host is no task failure: stop instead of recording one.
+            raise RuntimeError(f"{container} is unreachable: {failure_text(out)}") from None
+        return {"pass": False, "detail": "check output unreadable: " + failure_text(out)}
 
 
-def is_observe(name: str, args: dict) -> bool:
-    if name.endswith("GUI"):
-        actions = args.get("actions") or []
-        return bool(actions) and all(a.get("type") in OBSERVE_GUI_TYPES for a in actions)
-    if name.endswith("AX"):
-        return args.get("mode") in OBSERVE_AX_MODES
-    return False
-
-
-def mcp_config(container: str) -> str:
-    return json.dumps({"mcpServers": {"hcu": {
-        "command": "docker",
-        "args": ["exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
-                 "bash", "-c", MCP_SERVER_CMD]}}})
-
-
-def claude_command(container: str) -> list[str]:
-    exe = shutil.which("claude")
-    if not exe:
-        raise RuntimeError("claude CLI not found on PATH")
-    return [exe, "-p", "--model", MODEL_ID,
+def claude_command(container: str, arm: dict, trace: str) -> list[str]:
+    env = {"HOME": "/home/agent", "COMPUTER_USE_PROVIDER_TIMING": "1", "COMPUTER_USE_TRACE_FILE": trace, **arm["env"]}
+    # The server needs the desktop session variables; bash loads them, then execs the server.
+    mcp = {"mcpServers": {"hcu": {"command": "docker", "args": [
+        "exec", "-i", "-u", "agent", *[part for k, v in env.items() for part in ("-e", f"{k}={v}")], container,
+        "bash", "-c", f"source /tmp/session.env; exec cu-{arm['name']} mcp"]}}}
+    return [shutil.which("claude") or "claude", "-p", "--model", MODEL_ID,
             "--input-format", "stream-json", "--output-format", "stream-json",
             "--verbose", "--include-partial-messages",
-            "--restricted", "--strict-mcp-config", "--mcp-config", mcp_config(container),
+            "--restricted", "--strict-mcp-config", "--mcp-config", json.dumps(mcp),
             "--allowedTools", ",".join(TOOL_NAMES),
-            "--tools", "", "--system-prompt", SYSTEM_PROMPT,
+            "--tools", "", "--system-prompt", arm["system"],
             "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections",
             "--no-session-persistence"]
 
 
-def run_claude(container: str, task: dict) -> dict:
-    """One task through the model. Returns timings, tool calls and the final result event."""
+def result_text(block: dict) -> str:
+    content = block.get("content", "")
+    if isinstance(content, str):
+        return content
+    return "\n".join(c.get("text", f"<{c.get('type')}>") for c in content if isinstance(c, dict))
+
+
+def run_claude(container: str, arm: dict, task: dict, trace: str) -> dict:
+    """Run one task through the model and return its timeline, tool calls and usage."""
     cwd = tempfile.mkdtemp(prefix="hcu-real-")
-    t_spawn = time.perf_counter()
-    proc = subprocess.Popen(claude_command(container), stdin=subprocess.PIPE,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                            bufsize=1, cwd=cwd)
+    proc = subprocess.Popen(claude_command(container, arm, trace), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, bufsize=1, cwd=cwd)
     lines: queue.Queue = queue.Queue()
 
-    def pump():
+    def pump() -> None:
         for line in proc.stdout:
             lines.put((time.perf_counter(), line))
         lines.put((time.perf_counter(), None))
 
     threading.Thread(target=pump, daemon=True).start()
-    t_send = time.perf_counter()
+    t_send = mark = time.perf_counter()
     proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": [
         {"type": "text", "text": task["prompt"]}]}}) + "\n")
     proc.stdin.flush()
 
+    stages = dict.fromkeys(STAGES, 0.0)
     turns: list[dict] = []
-    current: dict | None = None
-    last_stop: float | None = None
-    first_start: float | None = None
-    tool_uses: dict[str, dict] = {}
-    tool_results: dict[str, tuple[float, bool, int]] = {}
-    result_event: dict | None = None
-    error = None
-    while True:
-        remaining = MAX_TASK_SECONDS - (time.perf_counter() - t_send)
-        if remaining <= 0:
-            error = "task time limit"
-            break
+    calls: dict[str, dict] = {}
+    result = error = None
+    phase = "cli"  # the stage that the time since `mark` belongs to
+
+    def close(stamp: float, next_phase: str) -> float:
+        nonlocal mark, phase
+        spent = (stamp - mark) * 1000
+        stages[phase] += spent
+        mark, phase = stamp, next_phase
+        return spent
+
+    while result is None:
         try:
-            stamp, raw = lines.get(timeout=remaining)
+            stamp, raw = lines.get(timeout=max(0.01, MAX_TASK_SECONDS - (time.perf_counter() - t_send)))
         except queue.Empty:
             error = "task time limit"
             break
         if raw is None:
-            if result_event is None:
-                error = error or "claude exited before a result"
+            error = "claude exited before a result"
             break
         try:
             obj = json.loads(raw)
         except json.JSONDecodeError:
             continue
         kind = obj.get("type")
-        if kind == "stream_event":
-            ev = obj.get("event", {})
-            et = ev.get("type")
-            if et == "message_start":
-                current = {"start": stamp, "ttft": None}
-                if first_start is None:
-                    first_start = stamp
-            elif et == "content_block_delta" and current is not None and current["ttft"] is None:
-                current["ttft"] = stamp
-            elif et == "message_stop" and current is not None:
-                current["stop"] = stamp
-                last_stop = stamp
-                turns.append(current)
-                current = None
+        if kind == "system" and obj.get("subtype") == "status" and obj.get("status") == "requesting":
+            close(stamp, "api_ttft")
+        elif kind == "stream_event":
+            event = obj.get("event", {})
+            if event.get("type") == "message_start":
+                turns.append({"ttft_ms": round(close(stamp, "api_decode"), 1)})
+            elif event.get("type") == "message_delta" and turns:
+                turns[-1]["output_tokens"] = event.get("usage", {}).get("output_tokens")
+            elif event.get("type") == "message_stop" and turns:
+                turns[-1]["decode_ms"] = round(close(stamp, "cli"), 1)
         elif kind == "assistant":
             for block in obj.get("message", {}).get("content", []):
                 if block.get("type") == "tool_use":
-                    tool_uses[block["id"]] = {"name": block["name"], "input": block.get("input", {}),
-                                              "t_start": last_stop}
-        elif kind == "user":
-            content = obj.get("message", {}).get("content")
-            if isinstance(content, list):
-                for block in content:
-                    if block.get("type") == "tool_result":
-                        size = len(json.dumps(block.get("content", "")))
-                        tool_results[block["tool_use_id"]] = (stamp, bool(block.get("is_error")), size)
+                    calls[block["id"]] = {"turn": len(turns), "name": block["name"].split("__")[-1],
+                                          "input": block.get("input", {})}
+        elif kind == "user" and isinstance(obj.get("message", {}).get("content"), list):
+            for block in obj["message"]["content"]:
+                if block.get("type") == "tool_result" and block["tool_use_id"] in calls:
+                    phase = "tools"  # everything since message_stop, up to this result, was the tools
+                    spent = close(stamp, "cli")
+                    calls[block["tool_use_id"]].update(ms=round(spent, 1), is_error=bool(block.get("is_error")),
+                                                       result=result_text(block)[:4000])
         elif kind == "result":
-            result_event = obj
-            break
-    t_end = time.perf_counter()
+            close(stamp, "cli")
+            result = obj
+    wall = (mark if result else time.perf_counter()) - t_send
     try:
         proc.stdin.close()
         proc.wait(timeout=20)
     except (subprocess.TimeoutExpired, OSError):
         proc.kill()
-    t_closed = time.perf_counter()
     shutil.rmtree(cwd, ignore_errors=True)
-
-    tool_timing = []
-    for tid, call in tool_uses.items():
-        result = tool_results.get(tid)
-        if result is None:
-            continue
-        start = call["t_start"] if call["t_start"] is not None else t_send
-        tool_timing.append({"name": call["name"].split("__")[-1], "input": call["input"],
-                            "observe": is_observe(call["name"], call["input"]),
-                            "ms": (result[0] - start) * 1000, "is_error": result[1],
-                            "result_chars": result[2]})
-    return {
-        "stages_ms": {
-            "startup": ((first_start or t_send) - t_spawn) * 1000,
-            "model_call": sum((t["stop"] - t["start"]) * 1000 for t in turns if "stop" in t),
-            "tool_observe": sum(c["ms"] for c in tool_timing if c["observe"]),
-            "tool_act": sum(c["ms"] for c in tool_timing if not c["observe"]),
-            "teardown": (t_closed - t_end) * 1000,
-        },
-        "wall_ms": (t_end - t_send) * 1000,
-        "turns": [{"ttft_ms": (t["ttft"] - t["start"]) * 1000 if t["ttft"] else None,
-                   "ms": (t["stop"] - t["start"]) * 1000} for t in turns if "stop" in t],
-        "tool_calls": tool_timing,
-        "result": result_event,
-        "error": error,
-    }
+    usage = (result or {}).get("usage", {})
+    return {"wall_ms": round(wall * 1000, 1), "stages_ms": {k: round(v, 1) for k, v in stages.items()},
+            "turns": turns, "tool_calls": list(calls.values()),
+            "error": error or ("model error" if result.get("is_error") else None),
+            "usage": {k: usage.get(k, 0) for k in ("input_tokens", "cache_creation_input_tokens",
+                                                   "cache_read_input_tokens", "output_tokens")},
+            "final_text": str((result or {}).get("result", ""))[-600:]}
 
 
-class Mcp:
-    """Minimal JSON-RPC client over `docker exec -i ... computer-use mcp`."""
-
-    def __init__(self, container: str):
-        self.proc = subprocess.Popen(
-            ["docker", "exec", "-i", "-u", "agent", "-e", "HOME=/home/agent", container,
-             "bash", "-c", MCP_SERVER_CMD], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, text=True, bufsize=1)
-        self._id = 0
-        self.call({"jsonrpc": "2.0", "id": self._next(), "method": "initialize", "params": {
-            "protocolVersion": "2025-03-26", "capabilities": {},
-            "clientInfo": {"name": "hcu-real-bench", "version": "0"}}})
-        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
-        self.proc.stdin.flush()
-
-    def _next(self) -> int:
-        self._id += 1
-        return self._id
-
-    def call(self, message: dict) -> dict:
-        self.proc.stdin.write(json.dumps(message) + "\n")
-        self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
-        return json.loads(line) if line else {"error": "server closed"}
-
-    def close(self) -> None:
+def server_split(container: str, trace: str) -> dict:
+    """Sum the server's own stage timers over the run (see core/tool_timing.go and phase_timing.py)."""
+    totals: collections.Counter = collections.Counter()
+    for line in dx(container, f"cat {trace}").stdout.splitlines():
         try:
-            self.proc.stdin.close()
-            self.proc.wait(timeout=20)
-        except (subprocess.TimeoutExpired, OSError):
-            self.proc.kill()
-
-
-def run_replay(container: str, task: dict, calls: list[dict]) -> dict:
-    timings = []
-    t_start = time.perf_counter()
-    mcp = Mcp(container)
-    t_init = time.perf_counter()
-    errors = 0
-    for call in calls:
-        t0 = time.perf_counter()
-        reply = mcp.call({"jsonrpc": "2.0", "id": mcp._next(), "method": "tools/call", "params": {
-            "name": call["name"], "arguments": call["input"]}})
-        ms = (time.perf_counter() - t0) * 1000
-        is_error = bool(reply.get("result", {}).get("isError")) or "error" in reply
-        errors += int(is_error)
-        timings.append({"name": call["name"], "observe": is_observe("mcp__hcu__" + call["name"],
-                                                                     call["input"]),
-                        "ms": ms, "is_error": is_error})
-    mcp.close()
-    return {
-        "stages_ms": {
-            "startup": (t_init - t_start) * 1000,
-            "model_call": 0.0,
-            "tool_observe": sum(c["ms"] for c in timings if c["observe"]),
-            "tool_act": sum(c["ms"] for c in timings if not c["observe"]),
-            "teardown": 0.0,
-        },
-        "wall_ms": (time.perf_counter() - t_start) * 1000,
-        "turns": [],
-        "tool_calls": timings,
-        "result": None,
-        "error": None if errors == 0 else f"{errors} tool call(s) returned an error",
-    }
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if record.get("kind") == "tool_timing":
+            totals["total"] += record["total_ms"]
+            totals["host"] += record["host_ms"]
+        elif record.get("stage") == "timing":
+            try:
+                phases = json.loads(record["diagnostic"]).get("phasesMs", {})
+            except (KeyError, TypeError, json.JSONDecodeError):
+                continue
+            for name, value in phases.items():
+                totals[name] += value
+    return {k: round(v, 1) for k, v in totals.items()}
 
 
 def summarise(runs: list[dict]) -> dict:
-    by_task: dict[str, list[dict]] = {}
-    for run in runs:
-        by_task.setdefault(run["task"], []).append(run)
-    per_task = {}
-    for task_id, rs in by_task.items():
-        per_task[task_id] = {
-            "reps": len(rs), "success": sum(r["success"] for r in rs),
-            "median_wall_ms": round(statistics.median(r["wall_ms"] for r in rs), 1),
-            "median_tool_calls": statistics.median(r["tool_call_count"] for r in rs),
-        }
-    total = sum(r["wall_ms"] for r in runs) or 1.0
-    totals = {k: sum(r["stages_ms"].get(k, 0.0) for r in runs) for k in STAGES}
-    return {
-        "runs": len(runs), "success": sum(r["success"] for r in runs),
-        "median_wall_ms": round(statistics.median(r["wall_ms"] for r in runs), 1),
-        "mean_wall_ms": round(statistics.mean(r["wall_ms"] for r in runs), 1),
-        "per_task": per_task,
-        "stage_median_ms_per_run": {k: round(statistics.median(r["stages_ms"].get(k, 0.0) for r in runs), 2)
-                                    for k in STAGES},
-        "stage_share_pct_of_wall": {k: round(v / total * 100, 2) for k, v in totals.items()},
-        "top3_stages_by_share": sorted(totals, key=totals.get, reverse=True)[:3],
-    }
+    out: dict = {}
+    for arm in dict.fromkeys(r["arm"] for r in runs):
+        for group in dict.fromkeys(r["set"] for r in runs):
+            rows = [r for r in runs if r["arm"] == arm and r["set"] == group]
+            if not rows:
+                continue
+            tasks = {}
+            for task in dict.fromkeys(r["task"] for r in rows):
+                walls = [r["wall_ms"] / 1000 for r in rows if r["task"] == task]
+                tasks[task] = {"n": len(walls), "success": sum(r["success"] for r in rows if r["task"] == task),
+                               "median_s": round(statistics.median(walls), 1), "mean_s": round(statistics.mean(walls), 1),
+                               "min_s": round(min(walls), 1), "max_s": round(max(walls), 1)}
+            walls = [r["wall_ms"] / 1000 for r in rows]
+            out.setdefault(arm, {})[group] = {
+                "n": len(rows), "success": sum(r["success"] for r in rows),
+                "median_s": round(statistics.median(walls), 1), "mean_s": round(statistics.mean(walls), 1),
+                "mean_turns": round(statistics.mean(len(r["turns"]) for r in rows), 1),
+                "mean_stage_s": {k: round(statistics.mean(r["stages_ms"][k] for r in rows) / 1000, 2) for k in STAGES},
+                "mean_server_s": {k: round(sum(r["server_ms"].get(k, 0) for r in rows) / len(rows) / 1000, 2)
+                                  for k in sorted({k for r in rows for k in r["server_ms"]})},
+                "tasks": tasks}
+    return out
+
+
+def paired(runs: list[dict], base: str, other: str, rounds: int = 5000) -> dict:
+    """Mean saving of `other` over `base` within blocks, with a bootstrap 95% interval over blocks."""
+    walls = {(r["task"], r["rep"], r["arm"]): r["wall_ms"] / 1000 for r in runs}
+    diffs = collections.defaultdict(list)
+    for task, rep, arm in walls:
+        if arm == base and (task, rep, other) in walls:
+            diffs[task].append(walls[task, rep, base] - walls[task, rep, other])
+    rng = random.Random(0)
+    means = sorted(statistics.mean(statistics.mean(rng.choices(d, k=len(d))) for d in diffs.values())
+                   for _ in range(rounds)) if diffs else [0.0]
+    return {"mean_saving_s": round(statistics.mean(statistics.mean(d) for d in diffs.values()), 2) if diffs else None,
+            "ci95_s": [round(means[int(len(means) * q)], 2) for q in (0.025, 0.975)]}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["claude", "replay"], default="claude")
+    parser.add_argument("--arm", action="append", required=True, help="name=linux-binary[@system-addendum-file]")
+    parser.add_argument("--arm-env", action="append", default=[], help="name:KEY=VALUE for that arm's server")
     parser.add_argument("--reps", type=int, default=3)
-    parser.add_argument("--tasks", default="all")
-    parser.add_argument("--container", default="hcu-real-m5")
-    parser.add_argument("--machine", default="mac-m5")
-    parser.add_argument("--out", default=None)
+    parser.add_argument("--set", choices=["frozen", "heldout", "all"], default="frozen")
+    parser.add_argument("--tasks", default="all", help="comma-separated task ids")
+    parser.add_argument("--containers", default="hcu-real")
+    parser.add_argument("--out", required=True, help="result file")
     args = parser.parse_args()
 
-    tasks = [t for t in TASKS if args.tasks == "all" or t["id"] in args.tasks.split(",")]
-    prep = prepare(args.container)
-    out_dir = Path(args.out) if args.out else REPO / "bench" / "results" / args.machine / "real-linux-container"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    runs = []
-    for task in tasks:
-        recording = RECORDINGS / f"{task['id']}.json"
-        if args.model == "replay" and not recording.exists():
-            print(f"{task['id']}: no recording yet (run --model claude first)")
-            continue
-        for rep in range(1, args.reps + 1):
-            reset_ms = reset_task(args.container)
-            if args.model == "claude":
-                got = run_claude(args.container, task)
-            else:
-                got = run_replay(args.container, task, json.loads(recording.read_text())["tool_calls"])
-            check, eval_ms = eval_task(args.container, task["id"])
-            got["stages_ms"]["eval"] = eval_ms
-            success = bool(check.get("pass")) and got["error"] is None and (
-                args.model == "replay" or (got["result"] or {}).get("is_error") is False)
-            run = {"task": task["id"], "rep": rep, "runtime": "real-linux-container",
-                   "model": MODEL_ID if args.model == "claude" else "replay",
-                   "success": success, "check": check, "error": got["error"],
-                   "reset_ms": round(reset_ms, 1), "wall_ms": round(got["wall_ms"], 1),
-                   "stages_ms": {k: round(v, 2) for k, v in got["stages_ms"].items()},
-                   "tool_call_count": len(got["tool_calls"]),
-                   "tool_calls": got["tool_calls"], "turns": got["turns"]}
-            if args.model == "claude" and got["result"]:
-                usage = got["result"].get("usage", {})
-                run["usage"] = {k: usage.get(k, 0) for k in (
-                    "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")}
-                run["final_text_tail"] = str(got["result"].get("result", ""))[-200:]
-            runs.append(run)
-            print(f"{task['id']:<14} rep{rep} {args.model:<6} success={success!s:<5} calls={run['tool_call_count']} "
-                  f"wall={run['wall_ms'] / 1000:6.2f}s model={run['stages_ms']['model_call'] / 1000:5.2f}s "
-                  f"observe={run['stages_ms']['tool_observe'] / 1000:5.2f}s act={run['stages_ms']['tool_act'] / 1000:5.2f}s "
-                  f"eval={run['stages_ms']['eval']:.0f}ms err={run['error']}")
-            if args.model == "claude" and success:
-                # Keep the first passing run's calls as the replay recording for this task.
-                RECORDINGS.mkdir(exist_ok=True)
-                if not recording.exists() or args.reps == 1:
-                    recording.write_text(json.dumps({"task": task["id"], "source_model": MODEL_ID,
-                                                     "tool_calls": [{"name": c["name"], "input": c["input"]}
-                                                                    for c in got["tool_calls"]]},
-                                                    indent=1) + "\n", encoding="utf-8")
+    arms = []
+    for spec in args.arm:
+        name, _, rest = spec.partition("=")
+        binary, _, addendum = rest.partition("@")
+        arms.append({"name": name, "binary": Path(binary), "env": {}, "addendum": addendum or None,
+                     "system": SYSTEM_PROMPT + ("\n" + Path(addendum).read_text(encoding="utf-8") if addendum else "")})
+    for spec in args.arm_env:
+        name, _, pair = spec.partition(":")
+        key, _, value = pair.partition("=")
+        next(a for a in arms if a["name"] == name)["env"][key] = value
+    tasks = [dict(t, set=group) for group, items in SETS.items() if args.set in (group, "all")
+             for t in items if args.tasks == "all" or t["id"] in args.tasks.split(",")]
+    containers = args.containers.split(",")
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        list(pool.map(lambda c: prepare(c, arms), containers))
 
-    summary = summarise(runs) if runs else {}
+    # Rotate the arm order by block so that no arm always runs first.
+    blocks: queue.Queue = queue.Queue()
+    for index, (rep, task) in enumerate((rep, task) for rep in range(1, args.reps + 1) for task in tasks):
+        shift = (index + rep) % len(arms)
+        blocks.put((rep, task, arms[shift:] + arms[:shift]))
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    meta = {"machine": args.machine, "runtime": "upstream computer-use MCP (repo HEAD) in a Linux arm64 "
-            "Ubuntu 24.04 desktop container (Xvfb, XFCE, AT-SPI)" if args.machine == "mac-m5" else
-            "upstream computer-use MCP (repo HEAD) in a Linux x86-64 Ubuntu 24.04 desktop container",
-            "mode": args.model, "model": MODEL_ID if args.model == "claude" else "replay (no model)",
-            "system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest(),
-            "tasks_sha256": hashlib.sha256((REALRUN / "tasks.json").read_bytes()).hexdigest(),
-            "repo_rev": subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
-                                       capture_output=True, text=True).stdout.strip(),
-            "prepare": prep}
-    out_file = out_dir / f"{args.model}-{stamp}.json"
-    out_file.write_text(json.dumps({"meta": meta, "summary": summary, "runs": runs}, indent=2,
-                                   ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nwrote {out_file}")
-    if summary:
-        print(f"success {summary['success']}/{summary['runs']}  median wall {summary['median_wall_ms'] / 1000:.2f}s")
-        print("top stages by share of wall:", ", ".join(
-            f"{k} {summary['stage_share_pct_of_wall'][k]}%" for k in summary["top3_stages_by_share"]))
+    runs: list[dict] = []
+    lock = threading.Lock()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    def save() -> None:
+        meta = {"model": MODEL_ID, "started": stamp, "containers": len(containers), "reps": args.reps,
+                "arms": [{"name": a["name"], "binary_sha256": hashlib.sha256(a["binary"].read_bytes()).hexdigest()[:16],
+                          "system_sha256": hashlib.sha256(a["system"].encode()).hexdigest()[:16],
+                          "addendum": a["addendum"], "env": a["env"]} for a in arms]}
+        summary = {"arms": summarise(runs), "paired_vs_" + arms[0]["name"]: {
+            a["name"]: {g: paired([r for r in runs if r["set"] == g], arms[0]["name"], a["name"])
+                        for g in dict.fromkeys(t["set"] for t in tasks)} for a in arms[1:]}}
+        out.write_text(json.dumps({"meta": meta, "summary": summary, "runs": runs}, indent=1, ensure_ascii=False) + "\n",
+                       encoding="utf-8")
+
+    def work(container: str) -> None:
+        while True:
+            try:
+                rep, task, order = blocks.get_nowait()
+            except queue.Empty:
+                return
+            for arm in order:
+                trace = f"/bench/trace/{stamp}-{task['id']}-{rep}-{arm['name']}.jsonl"
+                reset_task(container, task)
+                got = run_claude(container, arm, task, trace)
+                check = eval_task(container, task)
+                run = {"arm": arm["name"], "set": task["set"], "task": task["id"], "rep": rep, "container": container,
+                       "success": bool(check.get("pass")) and got["error"] is None, "check": check,
+                       "server_ms": server_split(container, trace), **got}
+                with lock:
+                    runs.append(run)
+                    save()
+                    print(f"{task['id']:<14} rep{rep} {arm['name']:<10} {'ok  ' if run['success'] else 'FAIL'} "
+                          f"wall={run['wall_ms'] / 1000:5.1f}s turns={len(run['turns']):>2} "
+                          + " ".join(f"{k}={v / 1000:.1f}" for k, v in run["stages_ms"].items())
+                          + ("" if run["success"] else f"  {run['error'] or check['detail']}"), flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(len(containers)) as pool:
+        for future in [pool.submit(work, c) for c in containers]:
+            future.result()
+    summary = json.loads(out.read_text(encoding="utf-8"))["summary"]
+    for arm, groups in summary["arms"].items():
+        for group, row in groups.items():
+            print(f"{arm:<10} {group:<8} n={row['n']} ok={row['success']} median={row['median_s']}s mean={row['mean_s']}s "
+                  f"turns={row['mean_turns']} {row['mean_stage_s']}")
+    print({k: v for k, v in summary.items() if k != "arms"})
     return 0
 
 

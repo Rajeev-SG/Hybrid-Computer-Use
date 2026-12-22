@@ -284,8 +284,9 @@ def execute(request):
     return _execute_validated(request)
 
 
-def _execute_validated(request):
-    phase_timing.start()
+def _execute_validated(request, timing_started=False):
+    if not timing_started:
+        phase_timing.start()
     try:
         return _execute(request)
     finally:
@@ -305,6 +306,8 @@ def _execute(request):
     try:
         response = perform_provider_request(operation, request[payload_key])
     except OperationFailure as exc:
+        # Work done before the failure, which no operation lap covers.
+        phase_timing.lap("provider.failed_operation")
         response = operation_failure_response(
             exc,
             recovery_operation=(
@@ -313,12 +316,14 @@ def _execute(request):
                 else None
             ),
         )
+        phase_timing.lap("provider.failure_response")
         return provider_response(
             request,
             response,
             provider_reset_required=exc.provider_reset_required,
         )
     except Exception as exc:
+        phase_timing.lap("provider.failed_operation")
         _write_operator_exception(request, "dispatch")
         response = unexpected_operation_failure_response(
             exc,
@@ -328,11 +333,15 @@ def _execute(request):
                 else None
             ),
         )
+        phase_timing.lap("provider.failure_response")
         return provider_response(
             request,
             response,
             provider_reset_required=True,
         )
+    # Everything after the operation's own laps: the response envelope and
+    # any notes assembled from the result. Named so it is not unattributed.
+    phase_timing.lap("provider.response")
     return provider_response(request, response)
 
 
@@ -357,9 +366,14 @@ def _execute_serialized_request(raw):
             "invalid_provider_request",
             "precondition",
         )
+    # Start timing before provider initialization so the first request of a
+    # process includes its AT-SPI and accessibility setup as a named phase.
+    phase_timing.start()
     try:
         _initialize_provider(request)
+        phase_timing.lap("provider.initialize")
     except Exception:
+        phase_timing.finish(request.get("operation"), request.get("request_id"))
         return provider_boundary_failure(
             request,
             "runtime_startup_failed",
@@ -368,7 +382,7 @@ def _execute_serialized_request(raw):
             provider_reset_required=True,
         )
     try:
-        return _execute_validated(request)
+        return _execute_validated(request, timing_started=True)
     except Exception:
         _write_operator_exception(request, "dispatch")
         return provider_boundary_failure(

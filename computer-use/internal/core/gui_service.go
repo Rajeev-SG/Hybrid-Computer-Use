@@ -24,6 +24,11 @@ func (s *Service) gui(actions any, settleMS int) ToolCallResult {
 	if err := checkGUIWaitBudget(providerActions); err != nil {
 		return withArgumentRule(guiError(contract.AXCodeInvalidArgument, "actions", err.Error(), GUIScreenshotCall), err)
 	}
+	for index, action := range providerActions {
+		if action.Type == "open" && s.platformBackend().HostInfo().Platform != "linux" {
+			return guiArgumentError(fmt.Errorf("actions[%d]: open is available on Linux only", index), actions)
+		}
+	}
 	if err := s.preflightPlatformGUIKeys(providerActions); err != nil {
 		return guiArgumentError(err, actions)
 	}
@@ -161,6 +166,7 @@ var guiActionHints = map[string]string{
 	"type":         `{"type":"type","text":"hello"}`,
 	"keypress":     `{"type":"keypress","keys":["CTRL","S"]}`,
 	"wait":         `{"type":"wait"}`,
+	"open":         `{"type":"open","target":"~/Documents"}`,
 	"zoom":         `{"type":"zoom","region":[0,0,400,200]}`,
 }
 
@@ -490,7 +496,7 @@ func guiBatchCanEmitInput(actions []ProviderDesktopAction) bool {
 	for _, action := range actions {
 		switch strings.ToLower(strings.TrimSpace(action.Type)) {
 		case "click", "double_click", "move", "drag", "scroll",
-			"type", "keypress":
+			"type", "keypress", "open":
 			return true
 		}
 	}
@@ -756,13 +762,16 @@ func guiObservationFailure(
 }
 
 // checkGUIWaitBudget enforces the cumulative wait limit that the GUI
-// description states and the schema cannot express: each wait is one second
-// and a batch may wait at most guiMaxTotalWait seconds.
+// description states and the schema cannot express: each wait is one second,
+// an open counts as its longest wait, and a batch may wait at most guiMaxTotalWait seconds.
 func checkGUIWaitBudget(actions []ProviderDesktopAction) error {
 	waits := 0
 	for _, action := range actions {
-		if action.Type == "wait" {
+		switch action.Type {
+		case "wait":
 			waits++
+		case "open":
+			waits += contract.GUIOpenMaxWait
 		}
 	}
 	if waits > contract.GUIMaxTotalWait {

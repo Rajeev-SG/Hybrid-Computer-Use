@@ -263,11 +263,14 @@ func (s *Service) callTool(
 	name string,
 	args map[string]any,
 ) (result ToolCallResult) {
+	timing, previousTiming := beginToolTiming()
+	defer finishToolTiming(timing, previousTiming, name, toolTimingAction(args))
 	defer func() {
 		result = s.deliverAXImages(name, args, result)
 	}()
 
 	s.syncSessionWithDesktop()
+	args = s.repairToolArguments(name, args)
 	result = s.dispatch(name, args)
 	if name != contract.PublicToolGUI {
 		result = result.withDefaultEvidenceScope(

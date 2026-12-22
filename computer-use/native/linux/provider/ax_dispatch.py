@@ -174,6 +174,7 @@ def dispatch_provider_operation(
     process_generation.cache_clear()
     if operation_kind == "observe_apps":
         inventory = list_apps_inventory()
+        lap("apps.inventory")
         return {
             "ok": True,
             "text": inventory["text"],
