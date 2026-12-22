@@ -33,4 +33,8 @@ bench:
 	uv run --with pillow python -m bench.run --model stub --reps 3 --machine $(MACHINE)
 	uv run --with pillow python -m bench.run --model stub --micro --machine $(MACHINE)
 bench-claude:
-	uv run --with pillow python -m bench.run --model claude --reps 3 --machine $(MACHINE) review
+	uv run --with pillow python -m bench.run --model claude --reps 3 --machine $(MACHINE)
+
+review:
+	actionlint .github/workflows/*.yml
+	scripts/maint/check_layout.sh
