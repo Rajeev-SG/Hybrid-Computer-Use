@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half the time: a tuned fork of Hybrid Computer Use</title>
+<meta name="description" content="A tuned fork of Hybrid Computer Use lets Claude Haiku finish everyday Linux desktop tasks in about half the time. Every run is charted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2311151c'/%3E%3Crect x='6' y='9' width='20' height='5' fill='%236f7986'/%3E%3Crect x='6' y='18' width='10' height='5' fill='%23ff6536'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#14181f;--mute:#5c6470;--line:#e3e6ea;--bg:#fff;--before:#a7aeb8;--after:#e2501f;--night:#11151c;--night2:#1c222c}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.w{max-width:1120px;margin:0 auto;padding:0 40px}
+h1,h2,h3,p{margin:0;text-wrap:pretty}h2{font-size:38px;line-height:1.15;letter-spacing:-.02em;font-weight:600;text-wrap:balance;max-width:20em}
+.lead{color:var(--mute);max-width:41em;margin-top:14px}
+section{padding:92px 0 0}
+.num{font-variant-numeric:tabular-nums}
+header{background:var(--night);color:#fff;padding:72px 0 64px}
+h1{font-size:clamp(56px,9.4vw,124px);line-height:.95;letter-spacing:-.045em;font-weight:600}
+header .lead{color:#b9c1cc;font-size:21px;margin-top:26px;max-width:36em}
+.race{margin-top:60px}
+.lane{display:grid;grid-template-columns:92px 1fr 128px;gap:22px;align-items:center;margin-top:18px}
+.lane b{font-weight:500;color:#b9c1cc}.track{height:40px;background:var(--night2);border-radius:4px;overflow:hidden}
+.fill{height:100%;border-radius:0 4px 4px 0;background:#6f7986}.lane.a .fill{background:#ff6536}
+.clock{font-size:36px;font-weight:600;letter-spacing:-.02em;text-align:right;white-space:nowrap}
+.race-foot{display:flex;justify-content:space-between;gap:24px;align-items:center;margin:22px 0 0 114px;color:#97a1ae;font-size:16px}
+button{font:inherit;font-size:16px;font-weight:500;color:#fff;background:transparent;border:1px solid #4a5462;border-radius:6px;padding:8px 16px;cursor:pointer;white-space:nowrap}button:hover{background:var(--night2)}
+:focus-visible{outline:3px solid #4f8cff;outline-offset:3px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;padding-top:56px}
+.facts strong{display:block;font-size:46px;line-height:1.1;letter-spacing:-.03em;font-weight:600}.facts span{color:var(--mute);display:block;margin-top:6px}
+.key span{white-space:nowrap}.key{display:flex;flex-wrap:wrap;gap:6px 26px;margin:28px 0 10px;font-size:16px;color:var(--mute)}.key i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:9px;vertical-align:-1px}
+.key.bar i{border-radius:3px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit;fill:var(--ink);font-size:16px}svg .m{fill:var(--mute)}
+.dot{cursor:default}.dot:hover circle:last-child,.dot:focus circle:last-child{stroke:var(--ink)}.dot:focus{outline:none}
+.bars{margin-top:30px;display:grid;gap:13px}
+.r{display:grid;grid-template-columns:330px 1fr;gap:24px;align-items:center}
+.r .n small{display:block;color:var(--mute);font-size:16px;line-height:1.35}
+.b{display:flex;align-items:center;gap:12px;height:24px}.b+.b{margin-top:2px}.b i{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--before);min-width:2px}.b.a i{background:var(--after)}.b span{white-space:nowrap}.b em{font-style:normal;color:var(--mute);font-size:16px}
+.r.big{padding:9px 0}
+.pips{margin-top:36px;border-top:1px solid var(--line)}
+.p{display:grid;grid-template-columns:1fr 290px 290px;gap:34px;padding:26px 0;border-bottom:1px solid var(--line);align-items:center}
+.p h3{font-size:20px;font-weight:600;line-height:1.3}.p h3+p{color:var(--mute);font-size:16px;margin-top:4px;max-width:27em}
+.pg{display:flex;flex-wrap:wrap;gap:5px;max-width:232px}.pg i{width:15px;height:15px;border-radius:50%;border:2px solid var(--before)}.pg i.y{background:var(--ok)}
+.pg i.y{background:var(--c);border-color:var(--c)}.cnt{font-size:16px;margin-top:8px;color:var(--mute)}.cnt b{color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:34px}.two h3{font-size:20px;font-weight:600;margin-bottom:12px}
+ul{margin:0;padding:0;list-style:none}.two li{padding:13px 0;border-top:1px solid var(--line)}.two li span{color:var(--mute);display:block;font-size:16px}
+details{border-top:1px solid var(--line);padding:20px 0}details:last-of-type{border-bottom:1px solid var(--line)}summary{font-size:20px;font-weight:600;cursor:pointer}details p{margin-top:14px;max-width:46em}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:18px;font-size:16px}th,td{text-align:left;padding:9px 18px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}td.num{white-space:nowrap}
+footer.w>div{max-width:46em}footer.w{padding-top:48px;padding-bottom:80px;color:var(--mute);font-size:16px}a{color:inherit;text-underline-offset:3px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;padding:9px 13px;border-radius:6px;font-size:16px;line-height:1.35;opacity:0;z-index:9;max-width:280px}#tip b{display:block;font-size:19px}
+@media(max-width:820px){.w{padding:0 20px}.facts,.two,.p,.r{grid-template-columns:1fr;gap:14px}.lane{grid-template-columns:1fr auto;gap:8px}.lane .track{grid-column:1/-1;grid-row:2}.race-foot{margin-left:0;flex-wrap:wrap}h2{font-size:30px}section{padding-top:64px}.scroll{overflow-x:auto}.scroll svg{min-width:760px}}
+@media print{header{print-color-adjust:exact}button{display:none}}
+</style></head><body>
+<header><div class="w">
+<h1>Half the time.</h1>
+<p class="lead"><a href="https://github.com/microsoft/Hybrid-Computer-Use">Hybrid Computer Use</a> lets an AI agent operate a real desktop. With this tuned fork, Claude Haiku finishes everyday Linux tasks in about half the time and passes just as often. These are the typical times on six tasks we never tuned it for.</p>
+<div class="race" id="race">
+<div class="lane"><b>Before</b><div class="track"><div class="fill" style="width:100%"></div></div><div class="clock num">36.8 s</div></div>
+<div class="lane a"><b>After</b><div class="track"><div class="fill" style="width:51.9%"></div></div><div class="clock num">19.1 s</div></div>
+<div class="race-foot"><span>Median of 30 runs each, on one Apple silicon Mac. The replay runs at six times real speed.</span><button id="replay" type="button">Replay</button></div>
+</div></div></header>
+<main class="w">
+<div class="facts">
+<div><strong class="num">120 of 120</strong><span>speed-test runs passed on the Mac, old and new versions together</span></div>
+<div><strong class="num">18.4 a minute</strong><span>tasks finished with six desktops at once, up from 10.4</span></div>
+<div><strong class="num">12 of 12</strong><span>tasks got faster, from renaming a file to copying between apps</span></div>
+</div>
+
+<section><h2>Every task got faster, and the slow ones gained most</h2>
+<p class="lead">Each dot is one real run on the same Mac. The upright marks show the typical time for each task.</p>
+<div class="key"><span><i style="background:var(--before)"></i>Before</span><span><i style="background:var(--after)"></i>After</span></div>
+<div class="scroll"><svg id="dots" role="img" aria-label="Seconds per run for twelve tasks, before and after. Every task's median is lower after."></svg></div></section>
+
+<section><h2>Two changes did nearly all the work</h2>
+<p class="lead">We added the changes one at a time and timed 24 runs at each step. Only two, shown in orange, made a difference we could measure.</p>
+<div class="bars" id="steps"></div></section>
+
+<section><h2>Most of the saving was time spent waiting</h2>
+<p class="lead">Haiku used to ask for fixed pauses and stack them up. Now a pause ends as soon as the screen is ready. The model itself is now more than half of what remains.</p>
+<div class="key bar"><span><i style="background:var(--before)"></i>Before</span><span><i style="background:var(--after)"></i>After</span><span>Average seconds per task</span></div>
+<div class="bars" id="parts"></div></section>
+
+<section><h2>Then we fixed what could go wrong</h2>
+<p class="lead">After the speed work came reliability. Each circle is one attempt; filled means it went right.</p>
+<div class="pips" id="pips"></div></section>
+
+<section><h2>It holds up on other machines</h2>
+<p class="lead">The speed gain repeated on a cloud machine with a different type of processor (x86-64). Running several desktops side by side multiplies it.</p>
+<div class="two"><div><h3>Typical time per task, cloud machine</h3><div class="bars" id="insta" style="margin-top:6px"></div></div>
+<div><h3>Tasks finished per minute, Mac</h3><div class="bars" id="vol" style="margin-top:6px"></div></div></div></section>
+
+<section><h2>What to keep in mind</h2>
+<div class="two"><div><h3>Limits today</h3><ul>
+<li>Linux desktops only<span>The Mac and Windows versions are unchanged.</span></li>
+<li>Expect less gain on busy websites<span>Pages that keep loading data still get the full pause. Only a local test site was measured.</span></li>
+<li>Take care on untrusted sites<span>A second window of the same app, or one that grabs focus a moment later, can still receive typing.</span></li>
+<li>The second round may cost about 0.6 s a task<span>The range is 0.2 s faster to 1.4 s slower, and we found no cause.</span></li></ul></div>
+<div><h3>Tried and dropped</h3><ul>
+<li>Replaying a recorded task<span>Only 11 of 18 runs passed, and it was no faster.</span></li>
+<li>Asking Haiku to do more per step<span>Barely fewer steps, and no time saved.</span></li>
+<li>Reading the screen as text first<span>Fewer screenshots, but the same average time.</span></li>
+<li>Faster connections and image handling<span>Too small to matter: 0.2 s a task at most.</span></li></ul></div></div></section>
+
+<section><h2 style="margin-bottom:28px">The detail</h2>
+<details><summary>Results by machine</summary><div class="tw"><table><tr><th>Machine</th><th>Tasks</th><th>Runs each</th><th>Passed</th><th>Median</th><th>Average</th><th>Average saving (95% interval)</th></tr>
+<tr><td>Apple silicon Mac</td><td>Familiar</td><td class="num">30</td><td class="num">30 → 30</td><td class="num">30.9 → 16.2 s</td><td class="num">34.4 → 20.1 s</td><td class="num">14.4 s (12.0 to 16.4)</td></tr>
+<tr><td>Apple silicon Mac</td><td>Unseen</td><td class="num">30</td><td class="num">30 → 30</td><td class="num">36.8 → 19.1 s</td><td class="num">44.8 → 22.1 s</td><td class="num">22.8 s (17.0 to 30.1)</td></tr>
+<tr><td>Cloud machine</td><td>Familiar</td><td class="num">24</td><td class="num">24 → 24</td><td class="num">46.5 → 24.7 s</td><td class="num">51.9 → 30.9 s</td><td class="num">21.0 s (15.6 to 26.7)</td></tr>
+<tr><td>Cloud machine</td><td>Unseen</td><td class="num">24</td><td class="num">23 → 23</td><td class="num">52.5 → 31.5 s</td><td class="num">57.0 → 41.2 s</td><td class="num">15.8 s (−3.8 to 30.4)</td></tr></table></div>
+<p>The last interval includes zero because of one failed run that took 244 s. Leaving out that task, the saving is 21.8 s (18.4 to 26.0). Both failures on the cloud machine were the file manager freeze, which the second round fixed.</p></details>
+<details><summary>Results by task</summary><div class="tw"><table id="tt"><tr><th>Task</th><th>Set</th><th>Median before</th><th>Median after</th><th>Average before</th><th>Average after</th></tr></table></div></details>
+<details><summary>Second round, on six new tasks</summary><div class="tw"><table><tr><th>Machine</th><th>Runs each</th><th>Passed</th><th>Median</th><th>Average saving (95% interval)</th><th>Without the text editor task</th></tr>
+<tr><td>Apple silicon Mac</td><td class="num">36</td><td class="num">36 → 36</td><td class="num">15.0 → 13.5 s</td><td class="num">2.0 s (1.0 to 2.9)</td><td class="num">−0.2 s (−1.3 to 0.8)</td></tr>
+<tr><td>Intel Mac</td><td class="num">30</td><td class="num">30 → 29</td><td class="num">24.1 → 20.1 s</td><td class="num">3.9 s (0.5 to 7.9)</td><td class="num">1.1 s (−2.5 to 5.9)</td></tr>
+<tr><td>Cloud machine</td><td class="num">12</td><td class="num">12 → 12</td><td class="num">31.5 → 35.1 s</td><td class="num">−3.1 s (−5.5 to −0.7)</td><td class="num">−2.7 s (−5.0 to −0.4)</td></tr></table></div>
+<p>This compares the second round with the first, not with the original. The gain on the Macs comes from one task, where the first version opened the wrong window. A minus means slower. The one failure was a test reset that did not run.</p></details>
+<details><summary>How it was measured</summary>
+<p>Claude Haiku 5.5 did every task with the same prompt. The old and new versions took turns on the same desktop, so other work on the machine affected both equally. The unseen tasks were written before any change was made, and use the same kinds of app as the familiar ones.</p>
+<p>With 24 to 30 runs in each group, a small drop in reliability could go unnoticed. The two throughput figures come from separate sessions. After the timings, review led to three small corrections that stop it acting on the wrong thing; the headline timings were not repeated.</p>
+<p>The later wrong-window fix was checked on its own: 48 of 48 tasks passed with and without it, with no measurable change in speed.</p></details>
+<details><summary>What would make it faster still</summary>
+<p>The model is now 57% of the time, so a model that responds twice as fast would save about 6 s a task. Tasks still take about nine steps, while the best runs of the simplest ones need four or five. The untested idea is one action that handles a whole file dialog.</p></details>
+</section></main>
+<footer class="w"><div>22 December 2026. Every figure comes from the <a href="https://github.com/Rajeev-SG/Hybrid-Computer-Use/blob/moonshot/docs/moonshot/REPORT.md">full written report</a>, its raw runs, and the <a href="https://github.com/Rajeev-SG/Hybrid-Computer-Use/pull/15">wrong-window fix</a> that followed.<br><br>Hybrid Computer Use was created by Haoqing Wang, Xiaoyi Zhang, Sicheng Fan, Zhexin Zhang, Xinjie Zhang, Jiahao Li, Bin Li and Yan Lu, at Microsoft Research, Fudan University and Tsinghua University. Thank you for making it open source. Read <a href="https://arxiv.org/abs/2610.41432">their paper</a> or see <a href="https://github.com/microsoft/Hybrid-Computer-Use">the original project</a>. This fork is independent, and they have not reviewed these results. <a href="https://github.com/Rajeev-SG/Hybrid-Computer-Use">Get the fork</a>.</div></footer>
+<div id="tip" role="status"></div>
+<script>
+const RUNS=[{"a":1,"t":"t1","r":1,"s":16.2,"ok":true,"n":8},{"a":0,"t":"t1","r":1,"s":29.6,"ok":true,"n":9},{"a":0,"t":"t2","r":1,"s":34.9,"ok":true,"n":9},{"a":1,"t":"t2","r":1,"s":23.5,"ok":true,"n":10},{"a":1,"t":"t3","r":1,"s":27.5,"ok":true,"n":11},{"a":0,"t":"t3","r":1,"s":29,"ok":true,"n":9},{"a":0,"t":"t4","r":1,"s":38.2,"ok":true,"n":10},{"a":1,"t":"t4","r":1,"s":19.4,"ok":true,"n":9},{"a":1,"t":"t5","r":1,"s":9.6,"ok":true,"n":6},{"a":0,"t":"t5","r":1,"s":17.3,"ok":true,"n":7},{"a":0,"t":"t6","r":1,"s":67.9,"ok":true,"n":23},{"a":1,"t":"t6","r":1,"s":39,"ok":true,"n":18},{"a":1,"t":"h1","r":1,"s":16.3,"ok":true,"n":8},{"a":0,"t":"h1","r":1,"s":31.4,"ok":true,"n":12},{"a":0,"t":"h2","r":1,"s":41.1,"ok":true,"n":11},{"a":1,"t":"h2","r":1,"s":18.8,"ok":true,"n":9},{"a":1,"t":"h3","r":1,"s":18.9,"ok":true,"n":9},{"a":0,"t":"h3","r":1,"s":35.1,"ok":true,"n":11},{"a":0,"t":"h4","r":1,"s":13.9,"ok":true,"n":6},{"a":1,"t":"h4","r":1,"s":10.9,"ok":true,"n":6},{"a":1,"t":"h5","r":1,"s":25.6,"ok":true,"n":13},{"a":0,"t":"h5","r":1,"s":78.8,"ok":true,"n":24},{"a":0,"t":"h6","r":1,"s":37.3,"ok":true,"n":10},{"a":1,"t":"h6","r":1,"s":15.3,"ok":true,"n":6},{"a":0,"t":"t1","r":2,"s":22.7,"ok":true,"n":7},{"a":1,"t":"t1","r":2,"s":9.3,"ok":true,"n":5},{"a":1,"t":"t2","r":2,"s":20.2,"ok":true,"n":10},{"a":0,"t":"t2","r":2,"s":36.5,"ok":true,"n":11},{"a":0,"t":"t3","r":2,"s":25.3,"ok":true,"n":8},{"a":1,"t":"t3","r":2,"s":15.4,"ok":true,"n":7},{"a":1,"t":"t4","r":2,"s":15.9,"ok":true,"n":7},{"a":0,"t":"t4","r":2,"s":37.6,"ok":true,"n":9},{"a":0,"t":"t5","r":2,"s":17.8,"ok":true,"n":6},{"a":1,"t":"t5","r":2,"s":8.8,"ok":true,"n":5},{"a":1,"t":"t6","r":2,"s":51.8,"ok":true,"n":16},{"a":0,"t":"t6","r":2,"s":52.1,"ok":true,"n":18},{"a":0,"t":"h1","r":2,"s":31.7,"ok":true,"n":9},{"a":1,"t":"h1","r":2,"s":25.1,"ok":true,"n":12},{"a":1,"t":"h2","r":2,"s":18.9,"ok":true,"n":9},{"a":0,"t":"h2","r":2,"s":34.8,"ok":true,"n":8},{"a":0,"t":"h3","r":2,"s":52.1,"ok":true,"n":14},{"a":1,"t":"h3","r":2,"s":22.1,"ok":true,"n":13},{"a":1,"t":"h4","r":2,"s":9.9,"ok":true,"n":7},{"a":0,"t":"h4","r":2,"s":11.9,"ok":true,"n":8},{"a":0,"t":"h5","r":2,"s":83.2,"ok":true,"n":26},{"a":1,"t":"h5","r":2,"s":72.1,"ok":true,"n":27},{"a":1,"t":"h6","r":2,"s":27.5,"ok":true,"n":11},{"a":0,"t":"h6","r":2,"s":29.9,"ok":true,"n":8},{"a":1,"t":"t1","r":3,"s":15.8,"ok":true,"n":8},{"a":0,"t":"t1","r":3,"s":21.4,"ok":true,"n":7},{"a":0,"t":"t2","r":3,"s":31.8,"ok":true,"n":9},{"a":1,"t":"t2","r":3,"s":21,"ok":true,"n":10},{"a":1,"t":"t3","r":3,"s":16.3,"ok":true,"n":7},{"a":0,"t":"t3","r":3,"s":29.8,"ok":true,"n":10},{"a":0,"t":"t4","r":3,"s":43.1,"ok":true,"n":11},{"a":1,"t":"t4","r":3,"s":17.4,"ok":true,"n":8},{"a":1,"t":"t5","r":3,"s":8.4,"ok":true,"n":5},{"a":0,"t":"t5","r":3,"s":15.7,"ok":true,"n":7},{"a":0,"t":"t6","r":3,"s":73.6,"ok":true,"n":27},{"a":1,"t":"t6","r":3,"s":44.5,"ok":true,"n":18},{"a":1,"t":"h1","r":3,"s":29.6,"ok":true,"n":12},{"a":0,"t":"h1","r":3,"s":36.2,"ok":true,"n":9},{"a":0,"t":"h2","r":3,"s":32.5,"ok":true,"n":10},{"a":1,"t":"h2","r":3,"s":19.6,"ok":true,"n":8},{"a":1,"t":"h3","r":3,"s":29.9,"ok":true,"n":13},{"a":0,"t":"h3","r":3,"s":63.8,"ok":true,"n":14},{"a":0,"t":"h4","r":3,"s":20.1,"ok":true,"n":7},{"a":1,"t":"h4","r":3,"s":11.8,"ok":true,"n":6},{"a":1,"t":"h5","r":3,"s":31.4,"ok":true,"n":11},{"a":0,"t":"h5","r":3,"s":74.5,"ok":true,"n":23},{"a":0,"t":"h6","r":3,"s":36.4,"ok":true,"n":9},{"a":1,"t":"h6","r":3,"s":16.8,"ok":true,"n":8},{"a":0,"t":"t1","r":4,"s":21.8,"ok":true,"n":8},{"a":1,"t":"t1","r":4,"s":11.5,"ok":true,"n":4},{"a":1,"t":"t2","r":4,"s":23.8,"ok":true,"n":10},{"a":0,"t":"t2","r":4,"s":32.7,"ok":true,"n":10},{"a":0,"t":"t3","r":4,"s":32.9,"ok":true,"n":10},{"a":1,"t":"t3","r":4,"s":16.1,"ok":true,"n":7},{"a":1,"t":"t4","r":4,"s":12.6,"ok":true,"n":5},{"a":0,"t":"t4","r":4,"s":39.4,"ok":true,"n":9},{"a":0,"t":"t5","r":4,"s":11.7,"ok":true,"n":7},{"a":1,"t":"t5","r":4,"s":9.7,"ok":true,"n":6},{"a":1,"t":"t6","r":4,"s":39,"ok":true,"n":15},{"a":0,"t":"t6","r":4,"s":74.9,"ok":true,"n":25},{"a":0,"t":"h1","r":4,"s":33.5,"ok":true,"n":9},{"a":1,"t":"h1","r":4,"s":26.1,"ok":true,"n":11},{"a":1,"t":"h2","r":4,"s":17.3,"ok":true,"n":9},{"a":0,"t":"h2","r":4,"s":37.1,"ok":true,"n":13},{"a":0,"t":"h3","r":4,"s":42.1,"ok":true,"n":12},{"a":1,"t":"h3","r":4,"s":19.3,"ok":true,"n":8},{"a":1,"t":"h4","r":4,"s":11.3,"ok":true,"n":7},{"a":0,"t":"h4","r":4,"s":14.5,"ok":true,"n":7},{"a":0,"t":"h5","r":4,"s":88.3,"ok":true,"n":25},{"a":1,"t":"h5","r":4,"s":33.6,"ok":true,"n":14},{"a":1,"t":"h6","r":4,"s":16.8,"ok":true,"n":8},{"a":0,"t":"h6","r":4,"s":38.2,"ok":true,"n":12},{"a":1,"t":"t1","r":5,"s":14.5,"ok":true,"n":8},{"a":0,"t":"t1","r":5,"s":27.2,"ok":true,"n":9},{"a":0,"t":"t2","r":5,"s":29.9,"ok":true,"n":9},{"a":1,"t":"t2","r":5,"s":17.3,"ok":true,"n":8},{"a":1,"t":"t3","r":5,"s":15.2,"ok":true,"n":7},{"a":0,"t":"t3","r":5,"s":33.1,"ok":true,"n":9},{"a":0,"t":"t4","r":5,"s":29.1,"ok":true,"n":10},{"a":1,"t":"t4","r":5,"s":14.2,"ok":true,"n":7},{"a":1,"t":"t5","r":5,"s":9.2,"ok":true,"n":6},{"a":0,"t":"t5","r":5,"s":16.3,"ok":true,"n":7},{"a":0,"t":"t6","r":5,"s":59.2,"ok":true,"n":20},{"a":1,"t":"t6","r":5,"s":38.4,"ok":true,"n":16},{"a":1,"t":"h1","r":5,"s":21.4,"ok":true,"n":11},{"a":0,"t":"h1","r":5,"s":36.6,"ok":true,"n":10},{"a":0,"t":"h2","r":5,"s":42.5,"ok":true,"n":12},{"a":1,"t":"h2","r":5,"s":21.5,"ok":true,"n":12},{"a":1,"t":"h3","r":5,"s":18,"ok":true,"n":7},{"a":0,"t":"h3","r":5,"s":40.9,"ok":true,"n":12},{"a":0,"t":"h4","r":5,"s":16.8,"ok":true,"n":7},{"a":1,"t":"h4","r":5,"s":10.4,"ok":true,"n":6},{"a":1,"t":"h5","r":5,"s":29,"ok":true,"n":12},{"a":0,"t":"h5","r":5,"s":171.6,"ok":true,"n":50},{"a":0,"t":"h6","r":5,"s":37.9,"ok":true,"n":10},{"a":1,"t":"h6","r":5,"s":17,"ok":true,"n":8}];
+const T=[["h5","Save a sheet as CSV"],["t6","Copy between apps"],["h3","Add a sheet"],["t4","Add a formula"],["h6","Look up a value"],["h2","Find and replace"],["h1","Make a folder and copy"],["t2","Move files"],["t3","Edit a cell"],["t1","Rename a file"],["t5","Change a setting"],["h4","Switch workspaces"]];
+const NS="http://www.w3.org/2000/svg",$=s=>document.querySelector(s);
+const el=(n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+const h=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t!=null)e.textContent=t;return e};
+const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],avg=a=>a.reduce((x,y)=>x+y,0)/a.length,vals=(t,a)=>RUNS.filter(r=>r.t==t&&r.a==a).map(r=>r.s);
+const tip=$("#tip");function show(e,v,l){tip.replaceChildren(h("b","num",v),document.createTextNode(l));const b=e.getBoundingClientRect();tip.style.opacity=1;tip.style.left=Math.min(innerWidth-tip.offsetWidth-12,Math.max(12,b.left+b.width/2-tip.offsetWidth/2))+"px";tip.style.top=(b.top-tip.offsetHeight-8<0?b.bottom+8:b.top-tip.offsetHeight-8)+"px"}
+const hide=()=>tip.style.opacity=0;addEventListener("scroll",hide,{passive:true});
+// dots
+{const s=$("#dots"),W=1040,L=215,R=24,rh=52,top=30,H=top+T.length*rh+8,x=v=>L+v/180*(W-L-R);s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+for(let v=0;v<=180;v+=30){s.append(el("line",{x1:x(v),x2:x(v),y1:top-6,y2:H,stroke:"#e3e6ea"}),el("text",{x:x(v),y:14,"text-anchor":"middle",class:"m num"},v?v+" s":"0"))}
+T.forEach(([t,n],i)=>{const y=top+i*rh+rh/2;s.append(el("text",{x:0,y:y+6},n));
+[0,1].forEach(a=>{const yy=y+(a?10:-10),c=a?"var(--after)":"var(--before)",m=med(vals(t,a));
+RUNS.filter(r=>r.t==t&&r.a==a).forEach(r=>{const g=el("g",{class:"dot",tabindex:0,role:"img","aria-label":`${n}, ${a?"after":"before"}: ${r.s} seconds`});g.append(el("circle",{cx:x(r.s),cy:yy,r:12,fill:"transparent"}),el("circle",{cx:x(r.s),cy:yy,r:7,fill:c,stroke:"#fff","stroke-width":1.5}));
+const f=()=>show(g,r.s.toFixed(1)+" s",`${n}, ${a?"after":"before"}, ${r.n} steps`);g.onpointerenter=g.onfocus=f;g.onpointerleave=g.onblur=hide;s.append(g)});
+s.append(el("line",{x1:x(m),x2:x(m),y1:yy-10,y2:yy+10,stroke:"#14181f","stroke-width":2.5,"pointer-events":"none"}))});
+const tr=h("tr");[n,t[0]=="t"?"Familiar":"Unseen",...[[0,med],[1,med],[0,avg],[1,avg]].map(([a,f])=>f(vals(t,a)).toFixed(1)+" s")].forEach((v,k)=>tr.append(h("td",k>1?"num":"",v)));$("#tt").append(tr)})}
+// bars
+function bars(id,max,rows,unit,wide){const box=$(id);rows.forEach(([n,sub,bs])=>{const r=h("div","r"+(bs.length==1?" big":""));if(wide)r.style.gridTemplateColumns=wide;const l=h("div","n",n);if(sub)l.append(h("small","",sub));const p=h("div");bs.forEach(([v,a,note])=>{const b=h("div","b"+(a?" a":"")),i=h("i");i.style.width=`calc((100% - ${note?250:80}px)*${v/max})`;b.append(i,h("span","num",v.toFixed(1)+unit));if(note)b.append(h("em","",note));p.append(b)});r.append(l,p);box.append(r)})}
+bars("#steps",35.6,[["Original version","",[[35.6,0,"\u00a0"]]],["Pauses end when the screen is ready","The biggest gain",[[25.7,1,"saves 9.9 s"]]],["Skip menus that are closed","",[[26.1,0,"no measurable effect"]]],["Accept slightly wrong requests","The next step relies on this",[[25.4,0,"no measurable effect"]]],["Open an app or file in one action","Instead of clicking through menus",[[21.7,1,"saves another 3.7 s"]]]]," s");
+bars("#parts",22.3,[["Working the desktop","Pauses, clicks, opening apps, reading the screen",[[22.3,0],[9,1]]],["Waiting for Haiku to start answering","",[[8.8,0],[6.8,1]]],["Haiku writing its answer","",[[8.4,0],[5.2,1]]]]," s");
+bars("#insta",52.5,[["Familiar","",[[46.5,0],[24.7,1]]],["Unseen","",[[52.5,0],[31.5,1]]]]," s","92px 1fr");
+bars("#vol",18.4,[["1 desktop","Original",[[1.7,0]]],["4 desktops","Original",[[6.8,0]]],["6 desktops","Original",[[10.4,0]]],["6 desktops","New version",[[18.4,1]]]],"","118px 1fr");
+// pips
+[["Typing stays in the right window","If the tool can't tell whose window is in front, it now stops and types nothing.",18,0,18],["Slow pages get time to arrive","A pause no longer ends while the app is still loading from the network.",36,12,36],["The file manager survives \u201cCreate Folder\u201d","It used to freeze and never recover.",8,0,8]].forEach(([n,d,t,b,a])=>{const r=h("div","p"),l=h("div");l.append(h("h3","",n),h("p","",d));r.append(l);[[b,"Before","var(--before)"],[a,"After","var(--after)"]].forEach(([k,w,c])=>{const q=h("div"),g=h("div","pg");g.style.setProperty("--c",c);for(let i=0;i<t;i++)g.append(h("i",i<k?"y":""));const z=h("div","cnt num");z.append(w+": ",h("b","",`${k} of ${t}`)," went right");q.append(g,z);r.append(q)});$("#pips").append(r)});
+// race
+{const F=document.querySelectorAll(".fill"),C=document.querySelectorAll(".clock"),E=[36.8,19.1],SP=6;let id;const at=t=>E.forEach((e,i)=>{const v=Math.min(t,e);F[i].style.width=v/36.8*100+"%";C[i].textContent=v.toFixed(1)+" s"});
+const go=()=>{cancelAnimationFrame(id);const t0=performance.now();const f=n=>{const t=Math.max(0,n-t0)/1000*SP;at(t);if(t<36.8)id=requestAnimationFrame(f)};id=requestAnimationFrame(f)};
+$("#replay").onclick=go;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)go()}
+</script></body></html>
