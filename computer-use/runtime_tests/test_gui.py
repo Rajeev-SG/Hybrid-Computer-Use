@@ -823,6 +823,9 @@ class GUIScreenCoordinateTests(GUISettleAndFrameGuardCases, unittest.TestCase):
                     side_effect=validate), \
                 mock.patch.object(runtime, "execute_gui_action"), \
                 mock.patch.object(
+                    runtime, "wait_until_ready",
+                    return_value={"ready": False, "elapsed_s": 1.0}), \
+                mock.patch.object(
                     runtime.time, "sleep", side_effect=lambda seconds: sleeps.append(seconds)), \
                 mock.patch.object(
                     runtime, "wait_for_gui_settle",
@@ -839,10 +842,13 @@ class GUIScreenCoordinateTests(GUISettleAndFrameGuardCases, unittest.TestCase):
         self.assertTrue(response["ok"])
         self.assertEqual(sleeps, [])
 
-    def test_fixed_wait_fully_covers_pointer_to_keyboard_barrier(self):
+    def test_wait_fully_covers_pointer_to_keyboard_barrier(self):
         sleeps = []
         with mock.patch.object(runtime, "desktop_bounds", return_value=self.desktop), \
                 mock.patch.object(runtime, "execute_gui_action"), \
+                mock.patch.object(
+                    runtime, "wait_until_ready",
+                    return_value={"ready": False, "elapsed_s": 1.0}), \
                 mock.patch.object(
                     runtime.time, "sleep", side_effect=lambda seconds: sleeps.append(seconds)), \
                 mock.patch.object(
@@ -993,8 +999,12 @@ class GUISchemaContractTests(unittest.TestCase):
                 mock.patch("native.linux.provider.ax_actions.keycode", return_value=1), \
                 mock.patch("native.linux.provider.ax_actions.parse_key", return_value=([], "a")):
             for sample in samples:
+                action = dict(sample["action"])
+                # On the wire, the path of an open is its target.
+                if action.get("type") == "open" and "path" in action:
+                    action["target"] = action.pop("path")
                 try:
-                    runtime.validate_gui_action(sample["action"])
+                    runtime.validate_gui_action(action)
                     accepted = True
                 except RuntimeError:
                     accepted = False

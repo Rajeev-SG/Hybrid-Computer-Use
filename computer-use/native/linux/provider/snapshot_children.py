@@ -182,3 +182,44 @@ def closed_popup_indices(walk, node, facts, child_count_hint):
         if walk.content_probe is not None:
             walk.content_probe.add_node(popup_facts.node, popup_facts)
     return frozenset(index for index, _facts in closed)
+
+
+# How many items decide that a menu is closed; see closed_menu_item_count().
+CLOSED_MENU_SAMPLES = 4
+
+
+def closed_menu_item_count(walk, node, role, count_hint, facts):
+    """Return the item count of a closed menu whose items need no visit, or 0.
+
+    A menu bar keeps every item of every menu in the tree while the menus are
+    closed. In LibreOffice those items are four fifths of a window's nodes,
+    and each one costs several round trips only to be pruned. A popup shows
+    and hides as a whole, so a few items spread over the menu decide for all
+    of them. An item with SHOWING, an on-screen frame or an unreadable state
+    keeps the full walk: some toolkits report either one wrongly, and the
+    walk's own rules handle those.
+
+    A hidden item cannot hold focus, so skipping them leaves the focus probe
+    searching.
+    """
+    if role.lower() != "menu":
+        return 0
+    count = (strict_child_count(walk, node, facts)
+             if count_hint is walk.no_child_count_hint else count_hint)
+    if count is walk.unknown_child_count or count <= CLOSED_MENU_SAMPLES:
+        return 0
+    last = CLOSED_MENU_SAMPLES - 1
+    for sample in range(CLOSED_MENU_SAMPLES):
+        try:
+            child = node.get_child_at_index(sample * (count - 1) // last)
+        except Exception:
+            return 0
+        if child is None:
+            return 0
+        item = NodeFacts(child, walk.snapshot_scope)
+        if (item.state_flag(Atspi.StateType.SHOWING) is not False
+                or item.screen_frame() is not None):
+            return 0
+    walk.dropped["count"] += count
+    walk.dropped["filtered"] += count
+    return count

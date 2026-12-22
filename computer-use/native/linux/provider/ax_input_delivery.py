@@ -35,6 +35,7 @@ from .input_primitives import (
 )
 from .actionability import (
     application_toolkit,
+    action_can_freeze_app,
     action_only_sets_state,
     ACTION_REPLY_TIMEOUT,
     do_action_by_index,
@@ -43,6 +44,7 @@ from .actionability import (
     require_coordinate_delivery,
     require_stable_coordinate_geometry,
     frame_point_text,
+    names_a_dialog,
     screen_point,
 )
 from .ax_target_notes import (
@@ -286,9 +288,12 @@ def _auto_click(
     if semantic_click:
         if action_only_sets_state(element, action_index):
             _require_global_input(action_input)
-            pointer_record, refused = _pointer_click_for_state_only_action(
+            pointer_record, refused = _pointer_click_when_safe(
                 window, bounds, element, element_record, notes,
-                action_evidence)
+                action_evidence,
+                "Its only AT-SPI action is a toolkit toggle that changes the "
+                "checked state without the click the application listens for, "
+                "so a real click was needed.")
             if pointer_record is not None:
                 return pointer_record
             state_only_note = (
@@ -298,6 +303,17 @@ def _auto_click(
                 "the application may not respond even though the state "
                 "changes.".format(refused)
             )
+        elif (action_index is not None
+                and action_input.get("allow_global_input") is not False
+                and action_can_freeze_app(element)):
+            pointer_record, _ = _pointer_click_when_safe(
+                window, bounds, element, element_record, notes,
+                action_evidence,
+                "Its AT-SPI action can lock this application up when it opens "
+                "a dialog, so a real click was used.",
+                may_raise=names_a_dialog(element))
+            if pointer_record is not None:
+                return pointer_record
         handled = do_action_by_index(element, action_index)
         if action_index is not None and not handled and action_input.get("allow_global_input") is False:
             action_evidence.update(route="semantic_action", input_emitted=True,
@@ -392,10 +408,11 @@ def _auto_click(
     return element_record
 
 
-def _pointer_click_for_state_only_action(
-    window, bounds, element, element_record, notes, action_evidence
+def _pointer_click_when_safe(
+    window, bounds, element, element_record, notes, action_evidence, why,
+    may_raise=False,
 ):
-    """Click a state-only-action element with the pointer when that is safe.
+    """Click with the pointer an element whose AT-SPI action is unsuitable.
 
     Return ``(record, None)`` after the click, or ``(None, reason)`` when a
     guard refused it before any input; the caller then keeps the semantic
@@ -403,9 +420,9 @@ def _pointer_click_for_state_only_action(
     geometry, a visible on-screen point, the window in the foreground and
     owning the point) plus a hit test that the point reaches this element.
     """
-    # The pointer route never raises the window: a state-only action is the
-    # fallback, and taking focus from the user to avoid it is not worth it.
-    if not window_in_foreground(window):
+    # The semantic action is the fallback, and taking focus from the user to
+    # avoid it is only worth it when that action is likely to do harm.
+    if not may_raise and not window_in_foreground(window):
         return None, "the window is not in the foreground"
     evidence_before = dict(action_evidence)
     try:
@@ -416,7 +433,10 @@ def _pointer_click_for_state_only_action(
                 element, element_record, bounds)
             x, y = screen_point(bounds, record, None, None)
             require_coordinate_delivery(window, x, y, "click")
-        hits = point_hits_element(window, element, x, y)
+        # An open menu is a window of its own, in front of the one that owns it.
+        surface = (safe(element.get_parent) if node_role(element) == "menu item"
+                   else None) or window
+        hits = point_hits_element(surface, element, x, y)
     except (OperationFailure, RuntimeError) as refused:
         action_evidence.clear()
         action_evidence.update(evidence_before)
@@ -441,10 +461,8 @@ def _pointer_click_for_state_only_action(
         + SYNTHESIS
         + "Clicked the element with the pointer {} after checking that "
         "the window is in front; this moves the real pointer "
-        "and the point is on this element. Its only AT-SPI action is a "
-        "toolkit toggle that changes the checked state without the click the "
-        "application listens for, so a real click was needed. {}".format(
-            frame_point_text(x, y), UNVERIFIED_SYNTHESIS)
+        "and the point is on this element. {} {}".format(
+            frame_point_text(x, y), why, UNVERIFIED_SYNTHESIS)
     )
     return record, None
 

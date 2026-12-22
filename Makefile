@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 VERSION := $(shell cat VERSION)
 
-.PHONY: build-local build-macos build-windows test test-transports smoke review
+.PHONY: build-local build-macos build-windows test test-transports smoke bench bench-claude review
 
 build-local:
 	mkdir -p artifacts
@@ -26,6 +26,14 @@ test:
 
 smoke:
 	python3 scripts/smoke-mcp.py artifacts/computer-use
+
+# HCU bench (bench/README.md). MACHINE names the results folder.
+MACHINE ?= $(shell hostname -s)
+bench:
+	uv run --with pillow python -m bench.run --model stub --reps 3 --machine $(MACHINE)
+	uv run --with pillow python -m bench.run --model stub --micro --machine $(MACHINE)
+bench-claude:
+	uv run --with pillow python -m bench.run --model claude --reps 3 --machine $(MACHINE)
 
 review:
 	actionlint .github/workflows/*.yml

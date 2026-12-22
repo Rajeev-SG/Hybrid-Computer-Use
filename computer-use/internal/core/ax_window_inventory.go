@@ -16,6 +16,7 @@ type axDesktopWindow struct {
 	appRef  string
 	appName string
 	title   string
+	role    string
 	active  bool
 	handle  string
 	// noTree marks a window without an accessibility tree.
@@ -112,7 +113,7 @@ func (s *Service) listDesktopWindows(allowIncomplete bool) (*axWindowInventory, 
 			s.WindowRefRegistry.markNoAccessibilityTree(ref, window.NoAccessibilityTree)
 			entry := axDesktopWindow{
 				ref: ref, appRef: appRef, appName: app.Name,
-				title: window.Title, active: window.Active, handle: window.Handle,
+				title: window.Title, role: window.Role, active: window.Active, handle: window.Handle,
 				appProcess: [2]string{app.ProviderBusName, app.ProcessGeneration},
 				noTree:     window.NoAccessibilityTree,
 			}
