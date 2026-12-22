@@ -15,7 +15,7 @@ import (
 //     returns one;
 //   - a GUI action padded with fields that say nothing: an empty list or null;
 //   - a GUI wait with a duration: that many one-second waits;
-//   - a GUI open that names its target as a path, file, app, name, url, text
+//   - a GUI open that names its path as a target, file, app, name, url, text
 //     or value;
 //   - an AX observe with a query: a find;
 //   - an AX observe or find that names no window: the focused window;
@@ -69,8 +69,8 @@ func repairGUIArguments(args map[string]any) map[string]any {
 				continue
 			}
 		}
-		if target, ok := guiOpenTarget(action); ok {
-			raw = map[string]any{"type": "open", "target": target}
+		if path, ok := guiOpenPath(action); ok {
+			raw = map[string]any{"type": "open", "path": path}
 			changed = true
 		}
 		repaired = append(repaired, raw)
@@ -103,12 +103,12 @@ func trimGUIPadding(action map[string]any) (map[string]any, bool) {
 	return trimmed, len(trimmed) < len(action)
 }
 
-// guiOpenTarget reads the target of an open that gives it under another name.
-func guiOpenTarget(action map[string]any) (string, bool) {
+// guiOpenPath reads the path of an open that gives it under another name.
+func guiOpenPath(action map[string]any) (string, bool) {
 	if action["type"] != "open" || len(action) != 2 {
 		return "", false
 	}
-	for _, field := range []string{"path", "file", "app", "name", "url", "text", "value"} {
+	for _, field := range []string{"target", "file", "app", "name", "url", "text", "value"} {
 		if target, ok := action[field].(string); ok {
 			return target, true
 		}

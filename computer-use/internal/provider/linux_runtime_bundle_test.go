@@ -47,6 +47,7 @@ func TestLinuxRuntimeBundleIsComplete(t *testing.T) {
 		"native/linux/provider/input_primitives.py",
 		"native/linux/provider/launch.py",
 		"native/linux/provider/native_windows.py",
+		"native/linux/provider/network_activity.py",
 		"native/linux/provider/node_facts.py",
 		"native/linux/provider/node_geometry.py",
 		"native/linux/provider/node_visibility.py",

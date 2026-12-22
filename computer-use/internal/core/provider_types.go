@@ -633,7 +633,12 @@ func decodeProviderDesktopAction(item any, action *ProviderDesktopAction) error 
 		case "keys":
 			action.Keys, err = desktopStrings(key, raw)
 		case "path":
-			action.Path, err = desktopPath(raw)
+			// A drag path is a list of points; the path of an open is text.
+			if fields["type"] == "open" {
+				action.Target, err = desktopString(key, raw)
+			} else {
+				action.Path, err = desktopPath(raw)
+			}
 		case "target":
 			action.Target, err = desktopString(key, raw)
 		case "region":

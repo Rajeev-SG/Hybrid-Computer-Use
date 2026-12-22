@@ -39,6 +39,7 @@ var linuxProviderPaths = []string{
 	"native/linux/provider/gui_dispatch.py",
 	"native/linux/provider/readiness.py",
 	"native/linux/provider/launch.py",
+	"native/linux/provider/network_activity.py",
 	"native/linux/provider/snapshot.py",
 	"native/linux/provider/actionability.py",
 	"native/linux/provider/gui_input.py",

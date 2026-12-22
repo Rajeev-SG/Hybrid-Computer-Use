@@ -430,8 +430,8 @@ func guiActionProperty(includeScreenshot bool) map[string]any {
 		}, []string{"keys"}),
 		branch("wait", "Wait up to one second for the desktop to react and rest.", nil, nil),
 		branch("open", "Linux: open an app, file, folder or URL; wait for its window.", map[string]any{
-			"target": nonBlankString("Name, path or URL."),
-		}, []string{"target"}),
+			"path": nonBlankString("Path, app name or URL."),
+		}, []string{"path"}),
 	)
 	return map[string]any{
 		"description": "One GUI action.",

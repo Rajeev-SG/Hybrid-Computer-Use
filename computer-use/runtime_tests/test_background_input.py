@@ -116,6 +116,51 @@ class BackgroundInputTests(AtspiPatchedTestCase):
         self.assertEqual(caught.exception.failure_code, "global_input_forbidden")
         self.assert_quiet()
 
+    def gtk_button(self, name="Open", role="push button", toolkit="gtk", version="3.24.41", app="thunar"):
+        application = mock.Mock(get_toolkit_name=lambda: toolkit, get_toolkit_version=lambda: version,
+                                get_name=lambda: app)
+        node = _Node(role=role, name=name)
+        node.get_application = lambda: application
+        return node
+
+    def click_gtk(self, node, foreground=True, hits=True, **kwargs):
+        action = mock.Mock(return_value=True)
+        with mock.patch.object(runtime, "preferred_action_index", return_value=0), \
+                mock.patch.object(runtime, "do_action_by_index", action), \
+                mock.patch.object(runtime, "window_in_foreground", return_value=foreground), \
+                mock.patch.object(runtime, "point_hits_element", return_value=hits):
+            self.click(node, **kwargs)
+        return action
+
+    def test_gtk3_buttons_and_menu_items_get_a_real_click(self):
+        # Their handler runs inside the accessibility call; a modal dialog
+        # there freezes the application for good.
+        for role in ("push button", "menu item"):
+            self.pointer.reset_mock()
+            self.click_gtk(self.gtk_button(role=role)).assert_not_called()
+            self.pointer.assert_called_once()
+        self.assertEqual(self.evidence["route"], "coordinate_synthesis")
+
+    def test_other_controls_keep_their_accessibility_action(self):
+        for node in (self.gtk_button(role="menu"), self.gtk_button(role="check box"),
+                     self.gtk_button(version="4.14.2"), self.gtk_button(toolkit="qt", version="3.1"),
+                     self.gtk_button(app="soffice")):
+            self.click_gtk(node).assert_called_once()
+        self.pointer.assert_not_called()
+
+    def test_gtk3_click_falls_back_when_the_pointer_cannot_reach_it(self):
+        self.click_gtk(self.gtk_button(), hits=False).assert_called_once()
+        self.click_gtk(self.gtk_button(), allow_global_input=False).assert_called_once()
+        self.pointer.assert_not_called()
+
+    def test_a_background_window_is_raised_only_for_a_label_that_names_a_dialog(self):
+        self.click_gtk(self.gtk_button("Apply"), foreground=False).assert_called_once()
+        self.pointer.assert_not_called()
+        for label in ("Browse...", "Browse\u2026"):
+            self.pointer.reset_mock()
+            self.click_gtk(self.gtk_button(label), foreground=False).assert_not_called()
+            self.pointer.assert_called_once()
+
     def test_scroll_ancestor_range_reads_back_without_global_input(self):
         target, bar, value = self.range_node()
         self.scroll(target, direction="down", pages=1.5, allow_global_input=False)

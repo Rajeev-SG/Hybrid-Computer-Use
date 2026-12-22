@@ -5,12 +5,13 @@ Runs the upstream `computer-use` MCP server (repo HEAD, built for linux/arm64 or
 Linux provider. Nothing in the path is simulated. The desktop, the accessibility tree, the screenshots,
 the input and the checks are all real.
 
-Haiku drives every run through the Claude subscription CLI. Two task sets:
+Haiku drives every run through the Claude subscription CLI. The task sets:
 
 | Set | Files | Use |
 | --- | --- | --- |
 | `frozen` (t1-t6) | `tasks.json`, `tasks/` | development and headline numbers |
-| `heldout` (h1-h6) | `heldout/` | headline numbers only, reported separately; do not read its transcripts while tuning |
+| `heldout` (h1-h6) | `heldout/` | the held-out set of the first round; its transcripts have been read, so it is a development set now |
+| `heldout_apps` (a1-a6) | `heldout_apps/` | headline numbers only, with a web browser and a PDF viewer; do not read its transcripts while tuning |
 
 ## Setup (done once per Docker host)
 
@@ -27,7 +28,7 @@ docker run -d --name hcu-real-m5 --shm-size=1g --memory=4g --cpus=3 hcu-real-des
 Run. Each arm is one server binary; build one per tree you want to compare:
 
 ```bash
-uv run python bench/realrun/run_real.py --reps 5 --set all --containers hcu-real \
+uv run python bench/realrun/run_real.py --reps 5 --set frozen,heldout_apps --containers hcu-real \
   --arm base=artifacts/base --arm new=artifacts/new --out bench/results/<machine>/<name>.json
 ```
 
@@ -36,6 +37,10 @@ provider falls on every arm alike. Several containers (`--containers a,b`) finis
 use one container on a quiet machine for headline numbers. The result file holds every run with its turns,
 tool calls and server timers, a summary per arm and set, and the paired saving against the first arm with a
 bootstrap 95% interval.
+
+`checks/` holds scripted checks without a model, for use inside a container: `menu_dialog_freeze.py` (does
+Thunar survive a menu item that opens a dialog?) and `slow_pages.py` (does a wait end before a slow page is
+there?). Copy the folder and the binaries in, load `/tmp/session.env`, and run them there.
 
 `recordings/` holds recorded tool calls from the first baseline. This runner does not replay them.
 

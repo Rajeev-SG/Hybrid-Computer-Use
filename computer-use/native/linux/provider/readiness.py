@@ -5,11 +5,14 @@ over the same quiet period:
 
 - the desktop changed since the frame taken before the last input;
 - the pixels then stayed the same;
-- the applications stopped working: no CPU time used, no disk wait.
+- the applications stopped working: no CPU time used, no disk wait, and no
+  data exchanged with a server since the input.
 
 The last signal covers the gap that pixels alone miss: an application that is
 still starting, or that paints a first frame and is still loading, holds the
-screen still while it uses CPU. When the signals never agree, the caller's
+screen still while it uses CPU, and one that waits for a server does nothing
+at all. An answer that came in does not prove that it was the last one, so a
+wait does not end early after any network use. When the signals never agree, the caller's
 time limit applies, as it did with a fixed wait.
 """
 
@@ -17,6 +20,8 @@ import os
 import time
 
 from .gui_capture import capture_window_pixels
+from .network_activity import network_used
+from .x11_window_inventory import x11_window_pids
 
 POLL_SECONDS = 0.05
 # How long the desktop must stay unchanged and idle after input before a wait
@@ -29,6 +34,8 @@ IDLE_CPU_SHARE = 0.1
 # A text caret is a few pixels wide. A change no wider than this is not a
 # reaction to input, and does not restart the quiet period.
 CARET_MAX_WIDTH = 4
+# Input is sent shortly before the wait for its effect starts.
+INPUT_LEAD_SECONDS = 0.5
 # The X server's work is mostly this provider's own screen captures.
 IGNORED_PROCESSES = {"Xvfb", "Xorg", "Xvnc", "Xtigervnc", "computer-use"}
 
@@ -116,7 +123,7 @@ class ProcessActivity:
 
 
 def wait_until_ready(bounds, seconds, reference=None, reacted=None, unchanged_limit=None,
-                     clock=None, sleep=None, activity=None):
+                     network_limit=None, clock=None, sleep=None, activity=None):
     """Wait up to `seconds` for the desktop to change and then come to rest.
 
     reference is the frame from before the input whose effect is awaited.
@@ -125,6 +132,8 @@ def wait_until_ready(bounds, seconds, reference=None, reacted=None, unchanged_li
     full length: an idle desktop may still be waiting for a timer or a server.
     unchanged_limit ends it earlier, once the desktop stayed unchanged that
     long and is idle.
+    network_limit bounds how much longer the wait lasts because an application
+    used the network; None means up to `seconds`.
     """
     clock = clock or time.monotonic
     sleep = sleep or time.sleep
@@ -137,6 +146,7 @@ def wait_until_ready(bounds, seconds, reference=None, reacted=None, unchanged_li
     changed = reference is not None and material_change(reference, previous)
     activity.sample()
     polls, still_samples = 0, 1
+    resting_since = None  # at rest, except that the network was in use
     recent = []  # (time, CPU seconds, blocked) within the quiet period
     while True:
         elapsed = clock() - start
@@ -162,6 +172,12 @@ def wait_until_ready(bounds, seconds, reference=None, reacted=None, unchanged_li
         busy = any(item[2] for item in recent) or (
             sum(item[1] for item in recent) > IDLE_CPU_SHARE * QUIET_SECONDS)
         if not busy and (reacted is None or reacted()):
+            if resting_since is None and network_used(
+                    now - start + INPUT_LEAD_SECONDS, x11_window_pids):
+                resting_since = now
+            if resting_since is not None and (
+                    network_limit is None or now - resting_since < network_limit):
+                continue
             # The settle fields let the caller reuse this as its stillness check.
             return {"ready": True, "changed": changed, "elapsed_s": now - start, "settle": {
                 "stable": True, "elapsed_ms": int(round((now - start) * 1000)), "polls": polls,

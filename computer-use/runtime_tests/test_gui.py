@@ -999,8 +999,12 @@ class GUISchemaContractTests(unittest.TestCase):
                 mock.patch("native.linux.provider.ax_actions.keycode", return_value=1), \
                 mock.patch("native.linux.provider.ax_actions.parse_key", return_value=([], "a")):
             for sample in samples:
+                action = dict(sample["action"])
+                # On the wire, the path of an open is its target.
+                if action.get("type") == "open" and "path" in action:
+                    action["target"] = action.pop("path")
                 try:
-                    runtime.validate_gui_action(sample["action"])
+                    runtime.validate_gui_action(action)
                     accepted = True
                 except RuntimeError:
                     accepted = False

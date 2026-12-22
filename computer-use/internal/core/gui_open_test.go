@@ -15,7 +15,7 @@ func TestGUIOpenReachesOnlyTheLinuxProvider(t *testing.T) {
 			platform: platform,
 		}
 		result := NewServiceWithBackend(backend).CallForModel(contract.PublicToolGUI, map[string]any{
-			"actions": []any{map[string]any{"type": "open", "target": "~/Documents"}},
+			"actions": []any{map[string]any{"type": "open", "path": "~/Documents"}},
 		}, false)
 		if reached := len(backend.desktopRequests) == 1; reached != accepted {
 			t.Fatalf("%s: open reached the provider = %v: %s", platform, reached, ResultText(result))
@@ -31,7 +31,7 @@ func TestGUIOpenReachesOnlyTheLinuxProvider(t *testing.T) {
 
 func TestGUIOpenCountsAgainstTheWaitBudget(t *testing.T) {
 	backend := &platformRecordingBackend{recordingPlatformBackend: &recordingPlatformBackend{}, platform: "linux"}
-	open := map[string]any{"type": "open", "target": "Files"}
+	open := map[string]any{"type": "open", "path": "Files"}
 	result := NewServiceWithBackend(backend).CallForModel(contract.PublicToolGUI, map[string]any{
 		"actions": []any{open, open, open},
 	}, false)

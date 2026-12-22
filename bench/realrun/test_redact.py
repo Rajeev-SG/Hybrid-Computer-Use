@@ -12,6 +12,7 @@ def test_ssh_and_docker_errors_lose_the_address(monkeypatch):
         "ssh: Could not resolve hostname box-8: nodename nor servname provided",
         "Connection closed by 203.0.113.9 port 22",
         "Connection closed by authenticating user dev other.example.org port 22",
+        "context instabox-box-7: lost",
         "ssh://root@other.example.org: lost",
     ):
         clean = run_real.redact(error)

@@ -6,6 +6,7 @@ can start. It is never run as a command line.
 """
 
 import os
+import re
 import shlex
 import subprocess
 
@@ -44,27 +45,75 @@ def _entry_names(entry):
         entry.get_display_name(), entry.get_name(), identifier, executable, generic) if name]
 
 
+def _offered(entry):
+    """Whether the desktop offers this entry to a user as a windowed application.
+
+    OnlyShowIn is not checked: sessions without XDG_CURRENT_DESKTOP would lose
+    their own settings dialogs.
+    """
+    return not entry.get_nodisplay() and not entry.get_boolean("Terminal")
+
+
 def find_application(name, entries=None):
     """Return the one desktop entry a name refers to; fail with the choices otherwise."""
     entries = _gio().AppInfo.get_all() if entries is None else entries
+    entries = [entry for entry in entries if _offered(entry)]
     wanted = name.strip().casefold()
     exact = [entry for entry in entries if wanted in _entry_names(entry)]
     if exact:
-        # Several entries can share an executable; prefer one the menu shows.
-        return sorted(exact, key=lambda entry: not entry.should_show())[0]
-    partial = [entry for entry in entries if entry.should_show()
-               and any(wanted in candidate for candidate in _entry_names(entry))]
+        # Several entries can share an executable; prefer the shortest command.
+        return min(exact, key=lambda entry: len(entry.get_commandline() or ""))
+    # Part of a name counts from the start of a word: "calc", not "sh".
+    word = re.compile(r"\b" + re.escape(wanted)) if wanted else None
+    partial = [entry for entry in entries if word
+               and any(word.search(candidate) for candidate in _entry_names(entry))]
     if len(partial) == 1:
         return partial[0]
-    shown = partial or [entry for entry in entries if entry.should_show()]
+    if not partial:
+        near = _near_match(wanted, entries)
+        if near is not None:
+            return near
     raise _failure("{} application matches {!r}. {}: {}".format(
         "More than one" if partial else "No", name,
         "Matches" if partial else "Installed",
-        ", ".join(sorted({entry.get_display_name() for entry in shown})[:MAX_CANDIDATES])))
+        ", ".join(sorted({entry.get_display_name() for entry in partial or entries})[:MAX_CANDIDATES])))
+
+
+def _near_match(wanted, entries):
+    """The one entry a longer or shorter form of its name refers to, or None.
+
+    Longer: "window manager settings" for "Window Manager". Shorter: "localc"
+    for "LibreOffice Calc", whose letters contain it in order.
+    """
+    def within(short, long):
+        letters = iter(long)
+        return all(letter in letters for letter in short)
+
+    # "xfce4-wm-settings" for "xfce-wm-settings".
+    plain = re.sub(r"\d", "", wanted)
+    same = [entry for entry in entries if plain and any(
+        re.sub(r"\d", "", candidate) == plain for candidate in _entry_names(entry))]
+    if len(same) == 1:
+        return same[0]
+    padded = " {} ".format(wanted)
+    longer = [entry for entry in entries
+              if " {} ".format((entry.get_display_name() or "").casefold()) in padded]
+    if longer:
+        return max(longer, key=lambda entry: len(entry.get_display_name()))
+    if len(wanted) < 5:
+        return None
+    shorter = [entry for entry in entries if any(
+        candidate[0] == wanted[0] and within(wanted, candidate) for candidate in _entry_names(entry))]
+    return shorter[0] if len(shorter) == 1 else None
 
 
 def expand_command(command_line, argument=None):
-    """Fill a desktop entry's Exec line with one file or URI, without a shell."""
+    """Fill a desktop entry's Exec line with one file or URI, without a shell.
+
+    A field code stands for a whole argument. One inside a larger argument
+    is refused: that argument can be a script for a shell, which would run
+    what a file name contains.
+    """
     argv, used = [], False
     for part in shlex.split(command_line):
         if part in ("%f", "%F", "%u", "%U"):
@@ -74,6 +123,8 @@ def expand_command(command_line, argument=None):
             continue
         if part in ("%i", "%c", "%k"):
             continue
+        if re.search(r"%[fFuU]", part.replace("%%", "")):
+            raise _failure("the application's start command {!r} is not supported".format(command_line))
         argv.append(part.replace("%%", "%"))
     if argument is not None and not used:
         argv.append(argument)

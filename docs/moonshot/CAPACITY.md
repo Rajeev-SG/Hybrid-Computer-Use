@@ -12,7 +12,7 @@ re-check `uptime`, free memory and `df` before starting a lane.
 | mac-intel | x86_64, 4 cores / 8 threads (i7-4770HQ) | 16 GiB (about 6 GiB inactive) | 26 GiB | 1.4-1.5 | VT-x present, Virtualization.framework usable; no Docker or VM runtime installed | Nothing yet; Go and Python work | 1 (after installing a runtime) |
 | vps-oracle | arm64, 2 vCPU | 11.6 GiB total, 8.0 GiB available | 11 GiB (77% used) | 0.2-0.4 | none (no /dev/kvm) | Docker (overlayfs); 4 GiB CI slice `rajeev-runners.slice` (about 0.9 GiB in use) | 1 container at 2 GiB / 1 CPU; not in the CI slice |
 | vps-hetzner | x86_64, 2 vCPU | 3.8 GiB total, 0.9 GiB available, 1.5 of 4 GiB swap used | 12 GiB | 0.7-0.9 | none (no /dev/kvm) | Production Coolify with 14 running containers | 0. Do not place lane work here |
-| Instabox tiny-island-0934 | x86_64, 4 vCPU, Debian 13 | 8 GiB (7.5 GiB free when idle) | 7.3 GiB of 16 GB root disk | 0.0 when started | none exposed (no /dev/kvm) | Docker 29.8.2 | 2 Linux x86 desktop containers at 2.5 GiB / 1.5 CPU |
+| Instabox | x86_64, 4 vCPU, Debian 13 | 8 GiB (7.5 GiB free when idle) | 7.3 GiB of 16 GB root disk | 0.0 when started | none exposed (no /dev/kvm) | Docker 29.8.2 | 2 Linux x86 desktop containers at 2.5 GiB / 1.5 CPU |
 
 Instabox was started with the `instabox` CLI for these probes and stopped
 again afterwards (state: stopped).

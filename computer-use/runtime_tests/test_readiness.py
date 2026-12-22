@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Readiness waits (change, stillness and process idleness together) and the open action."""
 
+import os
+import socket
+import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from runtime_test_support import *  # noqa: F401,F403
-from runtime_test_support import launch, readiness
+from runtime_test_support import launch, network_activity, readiness
 from runtime_tests.gui_test_helpers import captured, patch_gui_capture
 
 WIDTH, HEIGHT = 64, 48
@@ -26,8 +30,10 @@ def picture(value=0, box=None):
 class Desktop:
     """A desktop whose frame and CPU use are functions of the simulated time."""
 
-    def __init__(self, frame_at, cpu_at=lambda now: 0.0, blocked_at=lambda now: False):
+    def __init__(self, frame_at, cpu_at=lambda now: 0.0, blocked_at=lambda now: False,
+                 network_used=lambda *_: False):
         self.now = 0.0
+        self.network_used = network_used
         self.frame_at, self.cpu_at, self.blocked_at = frame_at, cpu_at, blocked_at
 
     def sleep(self, seconds):
@@ -39,7 +45,8 @@ class Desktop:
 
     def wait(self, seconds, **options):
         with mock.patch.object(
-                readiness, "capture_window_pixels", side_effect=lambda _: self.frame_at(self.now)):
+                readiness, "capture_window_pixels", side_effect=lambda _: self.frame_at(self.now)), \
+                mock.patch.object(readiness, "network_used", self.network_used):
             return readiness.wait_until_ready(
                 {}, seconds, clock=lambda: self.now, sleep=self.sleep, activity=self, **options)
 
@@ -53,6 +60,23 @@ class ReadinessTests(unittest.TestCase):
         self.assertTrue(result["ready"])
         self.assertAlmostEqual(result["elapsed_s"], 0.5, delta=0.06)
         self.assertIs(result["settle"]["pixels"], self.new)
+
+    def test_network_use_since_the_input_keeps_the_full_wait(self):
+        asked = []
+        desktop = Desktop(lambda now: self.new if now >= 0.2 else self.old,
+                          network_used=lambda seconds, _pids: asked.append(seconds) or True)
+        result = desktop.wait(3.0)
+        self.assertFalse(result["ready"])
+        self.assertAlmostEqual(result["elapsed_s"], 3.0, delta=0.06)
+        self.assertEqual(len(asked), 1)
+        self.assertGreater(asked[0], readiness.INPUT_LEAD_SECONDS)
+
+    def test_network_use_can_be_waited_for_with_a_limit(self):
+        desktop = Desktop(lambda now: self.new if now >= 0.2 else self.old,
+                          network_used=lambda *_: True)
+        result = desktop.wait(10.0, network_limit=2.0)
+        self.assertTrue(result["ready"])
+        self.assertAlmostEqual(result["elapsed_s"], 2.5, delta=0.1)
 
     def test_a_change_made_while_input_was_sent_counts(self):
         desktop = Desktop(lambda now: self.new)
@@ -226,8 +250,8 @@ class OpenBatchTests(unittest.TestCase):
 
 
 class Entry:
-    def __init__(self, name, executable, identifier=None, shown=True, command=None):
-        self.name, self.executable, self.shown = name, executable, shown
+    def __init__(self, name, executable, identifier=None, shown=True, command=None, terminal=False):
+        self.name, self.executable, self.shown, self.terminal = name, executable, shown, terminal
         self.identifier = identifier or executable + ".desktop"
         self.command = command or executable + " %U"
 
@@ -235,27 +259,41 @@ class Entry:
     def get_name(self): return self.name
     def get_id(self): return self.identifier
     def get_executable(self): return self.executable
-    def should_show(self): return self.shown
+    def get_nodisplay(self): return not self.shown
+    def get_boolean(self, key): return key == "Terminal" and self.terminal
     def get_commandline(self): return self.command
 
 
 class OpenTargetTests(unittest.TestCase):
     entries = [Entry("Thunar File Manager", "thunar"), Entry("File Manager Settings", "thunar-settings"),
                Entry("LibreOffice Calc", "libreoffice", "libreoffice-calc.desktop"),
-               Entry("LibreOffice Draw", "libreoffice", "libreoffice-draw.desktop", shown=False)]
+               Entry("LibreOffice Draw", "libreoffice", "libreoffice-draw.desktop", shown=False),
+               Entry("Window Manager", "xfwm4-settings", "xfce-wm-settings.desktop"), Entry("Python", "python3", terminal=True)]
 
     def test_application_names_resolve_by_name_id_or_executable(self):
         for name, wanted in (("thunar", 0), ("LIBREOFFICE CALC", 2), ("libreoffice-calc", 2),
-                             ("File Manager Settings", 1), ("libreoffice", 2), ("Calc", 2)):
+                             ("File Manager Settings", 1), ("libreoffice", 2), ("Calc", 2),
+                             # Longer and shorter forms of one name.
+                             ("Window Manager Settings", 4), ("localc", 2),
+                             ("xfce4-wm-settings", 4)):
             self.assertIs(launch.find_application(name, self.entries), self.entries[wanted], name)
 
     def test_unknown_and_ambiguous_names_list_the_choices(self):
-        for name, text in (("Nonesuch", "No application"), ("file manager", "More than one")):
+        for name, text in (("Nonesuch", "No application"), ("file manager", "More than one"),
+                           # The middle of a word, a hidden entry, a terminal program, nothing.
+                           ("eoffice", "No application"), ("LibreOffice Draw", "No application"),
+                           ("python3", "No application"), (" ", "No application")):
             with self.assertRaises(runtime.OperationFailure) as caught:
                 launch.find_application(name, self.entries)
             self.assertIn(text, str(caught.exception))
             self.assertIn("File Manager Settings", str(caught.exception))
             self.assertFalse(caught.exception.input_events_emitted)
+
+    def test_a_field_code_inside_an_argument_is_refused(self):
+        for command in ('sh -c "viewer %f"', "viewer --file=%f"):
+            with self.assertRaises(runtime.OperationFailure):
+                launch.expand_command(command, "/tmp/a; touch x")
+        self.assertEqual(launch.expand_command("viewer 100%%f", "/a"), ["viewer", "100%f", "/a"])
 
     def test_only_a_title_that_names_the_file_identifies_its_window(self):
         path, home = "/home/me/Documents/notes.txt", "/home/me"
@@ -286,6 +324,40 @@ class OpenTargetTests(unittest.TestCase):
         with self.assertRaises(runtime.OperationFailure) as caught:
             launch.open_command("/nonexistent/file.txt")
         self.assertEqual(caught.exception.failure_code, "open_target_not_found")
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "needs the Linux socket interface")
+class NetworkActivityTests(unittest.TestCase):
+    def setUp(self):
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(self.server.close)
+        self.client = socket.create_connection(self.server.getsockname())
+        self.addCleanup(self.client.close)
+        self.peer, _ = self.server.accept()
+        self.addCleanup(self.peer.close)
+        try:
+            ages = network_activity.connection_ages()
+        except OSError:
+            ages = {}
+        if os.fstat(self.client.fileno()).st_ino not in ages:
+            self.skipTest("this kernel does not report connections")
+
+    def test_a_connection_counts_while_data_moves(self):
+        self.client.sendall(b"request")
+        self.assertTrue(network_activity.network_used(5.0, lambda: {os.getpid()}))
+        threading.Event().wait(0.3)
+        self.assertFalse(network_activity.network_used(0.1, lambda: {os.getpid()}))
+
+    def test_a_connection_of_a_process_without_a_window_does_not_count(self):
+        self.client.sendall(b"request")
+        self.assertFalse(network_activity.network_used(5.0, lambda: set()))
+
+    def test_children_of_a_window_process_count(self):
+        self.assertIn(os.getpid(), network_activity.with_descendants({os.getppid()}))
+
+    def test_no_figures_means_no_network_use(self):
+        with mock.patch.object(network_activity, "connection_ages", side_effect=OSError):
+            self.assertFalse(network_activity.network_used(5.0, lambda: {os.getpid()}))
 
 
 if __name__ == "__main__":
