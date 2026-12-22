@@ -65,6 +65,7 @@ func TestLinuxRuntimeBundleIsComplete(t *testing.T) {
 		"native/linux/provider/tree_walk.py",
 		"native/linux/provider/ui_events.py",
 		"native/linux/provider/window_diagnostics.py",
+		"native/linux/provider/window_ownership.py",
 		"native/linux/provider/window_resolver.py",
 		"native/linux/provider/window_scale.py",
 		"native/linux/provider/wire.py",

@@ -11,6 +11,7 @@ import shlex
 import subprocess
 
 from .foundation import OperationFailure
+from .window_ownership import OpenedApplication
 
 MAX_CANDIDATES = 60
 
@@ -132,7 +133,7 @@ def expand_command(command_line, argument=None):
 
 
 def open_command(target):
-    """Resolve a target to the argv that opens it."""
+    """Resolve a target to the application, with the argv, that opens it."""
     gio = _gio()
     scheme = target.split("://", 1)[0].lower() if "://" in target else None
     if scheme and scheme != "file":
@@ -150,7 +151,10 @@ def open_command(target):
             entry = gio.AppInfo.get_default_for_type(kind, False)
     if entry is None or not entry.get_commandline():
         raise _failure("no application is registered to open {!r}".format(target))
-    return expand_command(entry.get_commandline(), argument)
+    return OpenedApplication(
+        expand_command(entry.get_commandline(), argument),
+        entry.get_string("StartupWMClass") or (entry.get_id() or "").rsplit(".desktop", 1)[0],
+        shows_pages="x-scheme-handler/http" in (entry.get_supported_types() or ()))
 
 
 def title_names_file(title, path, home=None):
@@ -174,16 +178,17 @@ def title_names_file(title, path, home=None):
     return any(title.startswith("{} ({})".format(base, name)) for name in spellings(folder))
 
 
-def window_showing_file(target):
-    """The X11 id of the one window that shows the target file, or None.
+def window_showing_file(target, application):
+    """The X11 id of the application's one window that shows the file, or None.
 
     An application that already shows the file often keeps its window in the
     background when asked again: the window manager refuses to let it take
     focus, because the request carries no user input time. Input that follows
-    goes to the window raised here, so a doubtful match is no match.
+    goes to the window raised here, so a doubtful match is no match. A page
+    in a browser can carry any title, so the application must own the window.
     """
     path = _local_path(target)
-    if path is None or not os.path.isfile(path):
+    if application.shows_pages or path is None or not os.path.isfile(path):
         return None
     try:
         listing = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=1)
@@ -194,11 +199,12 @@ def window_showing_file(target):
         window_id, *rest = line.split(None, 3)
         if len(rest) == 3 and title_names_file(rest[2], os.path.normpath(path)):
             matches.append(window_id)
+    matches = [window_id for window_id in matches if application.owns(window_id)]
     return matches[0] if len(matches) == 1 else None
 
 
-def launch(argv):
-    """Start argv in its own session, detached from the provider's pipes."""
-    subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+def launch(application):
+    """Start it in its own session, detached from the provider's pipes."""
+    subprocess.Popen(application.argv, env=application.environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True,
                      cwd=os.path.expanduser("~"))

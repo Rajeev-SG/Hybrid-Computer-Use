@@ -38,6 +38,7 @@ from .input_primitives import InputEmissionError, request_window_activation
 from .launch import launch, open_command, window_showing_file
 from .phase_timing import lap
 from .readiness import UNCHANGED_LIMIT_SECONDS, wait_until_ready
+from .window_ownership import LaunchActivity
 from .guard_shadow import shadow_layout_guard
 from .snapshot import capture_gui_snapshot
 from .desktop_layout import (
@@ -119,40 +120,54 @@ def wait_for_gui_settle(bounds, settle_ms, clock=None, sleep=None):
             previous = current
 
 
+def _window_state():
+    """The managed windows and the active one, asked again when X is slow."""
+    return x11_root_window_state() or x11_root_window_state(timeout=1.0)
+
+
 def open_and_wait(target, bounds):
     """Open an application or path and wait until its window is ready for input.
 
     The desktop entry is resolved first, so an unknown name fails before
-    anything starts. An application that only raises an existing window, or
-    that shows nothing new, is not waited for beyond GUI_OPEN_WINDOW_SECONDS
-    once the desktop is idle. The result's "window" says whether one came to
-    the front.
+    anything starts. An application that shows nothing new is not waited for
+    beyond GUI_OPEN_WINDOW_SECONDS once the desktop is idle. The result's
+    "refusal" is None when a window of that application came to the front,
+    and says what happened otherwise. "in_front" says whether the window in
+    front is the application's at all.
     """
-    argv = open_command(target)
-    shown = window_showing_file(target)
-    before = x11_root_window_state()
+    application = open_command(target)
+    shown = window_showing_file(target, application)
+    before = _window_state()
     reference = capture_window_pixels(bounds)
     started = time.monotonic()
-    launch(argv)
+    launch(application)
     if shown is not None:
         request_window_activation(shown)
 
-    def window_appeared():
-        now = x11_root_window_state()
-        # Without a window list there is no evidence against the window.
-        return not before or not now or bool(
-            now["windowIds"] - before["windowIds"]
-            or now["activeWindow"] != before["activeWindow"]
-            or shown is not None and int(shown, 16) == int(str(now["activeWindow"] or "0"), 16))
+    def refusal():
+        now = _window_state()
+        if not before or not now:
+            return "the window list could not be read, so it is unknown which window is in front", False
+        active = now["activeWindow"]
+        if not active or not int(str(active), 16):
+            return "no window is in front", False
+        if not application.owns(active):
+            return "the window in front is not known to belong to it", False
+        if active == before["activeWindow"] and (
+                shown is None or int(shown, 16) != int(str(active), 16)):
+            return "it showed no new window", True
+        return None, True
 
     result = wait_until_ready(
         bounds, GUI_OPEN_MAX_SECONDS, reference=reference,
         reacted=lambda: (time.monotonic() - started >= GUI_OPEN_WINDOW_SECONDS
-                         or window_appeared()),
+                         or refusal()[0] is None),
         unchanged_limit=GUI_OPEN_WINDOW_SECONDS,
         # A page opened in a browser can keep a connection busy for good.
-        network_limit=GUI_OPEN_WINDOW_SECONDS)
-    return {**result, "window": window_appeared()}
+        network_limit=GUI_OPEN_WINDOW_SECONDS,
+        activity=LaunchActivity(application))
+    reason, in_front = refusal()
+    return {**result, "refusal": reason, "in_front": in_front}
 
 
 def gui_settle_note(result):
@@ -703,13 +718,16 @@ def _perform_gui(actions, settle_ms=800, frame_id=None):
                 rested = result if result["ready"] else None
                 before_input = None
                 lap("gui.open")
-                if not result["window"] and any(
-                        item["type"] in GUI_INPUT_ACTION_TYPES for item in validated[index + 1:]):
-                    # The input after it was meant for that window and would
-                    # go to the one that was in front before.
+                input_follows = any(
+                    item["type"] in GUI_INPUT_ACTION_TYPES for item in validated[index + 1:])
+                # Input after it was meant for the opened window and would go
+                # to whatever is in front. Without such input, an application
+                # that was already in front is where the caller wanted to be.
+                if result["refusal"] and (input_follows or not result["in_front"]):
                     raise OperationFailure(
-                        "{!r} was started but no window came to the front, so the "
-                        "actions after it were not sent".format(action["target"]),
+                        "{!r} was started, but {}. The batch stopped here{}".format(
+                            action["target"], result["refusal"],
+                            " and the input after it was not sent" if input_follows else ""),
                         failure_code="effect_unknown", failure_phase="readback",
                         input_events_emitted=True)
             elif action_type != "wait":
