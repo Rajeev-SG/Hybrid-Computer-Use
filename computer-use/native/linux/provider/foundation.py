@@ -135,7 +135,7 @@ GUI_POINTER_KEYBOARD_BARRIER_SECONDS = 0.12
 GUI_KEYBOARD_ACTION_INTERVAL_SECONDS = 0.08
 GUI_ACTION_TYPES = {
     "screenshot", "zoom", "click", "double_click", "move", "drag",
-    "scroll", "type", "keypress", "wait",
+    "scroll", "type", "keypress", "wait", "open",
 }
 GUI_POINTER_ACTION_TYPES = {
     "click", "double_click", "move", "drag", "scroll",
@@ -143,7 +143,11 @@ GUI_POINTER_ACTION_TYPES = {
 GUI_KEYBOARD_ACTION_TYPES = {"type", "keypress"}
 GUI_KEYBOARD_MICRO_WAIT_MAX_SECONDS = 0.3
 GUI_FRAME_GUARDED_ACTION_TYPES = GUI_POINTER_ACTION_TYPES
-GUI_INPUT_ACTION_TYPES = GUI_POINTER_ACTION_TYPES | GUI_KEYBOARD_ACTION_TYPES
+GUI_INPUT_ACTION_TYPES = GUI_POINTER_ACTION_TYPES | GUI_KEYBOARD_ACTION_TYPES | {"open"}
+# How long an open action waits for its window, and how long it lets an idle,
+# unchanged desktop or a missing new window go on before it stops waiting.
+GUI_OPEN_MAX_SECONDS = 10.0
+GUI_OPEN_WINDOW_SECONDS = 3.0
 GUI_MOUSE_MODIFIERS = ("CTRL", "CONTROL", "SHIFT", "ALT", "SUPER")
 GUI_ACTION_FIELDS = {
     "screenshot": {"type"},
@@ -156,6 +160,7 @@ GUI_ACTION_FIELDS = {
     "type": {"type", "text"},
     "keypress": {"type", "keys"},
     "wait": {"type"},
+    "open": {"type", "target"},
 }
 AX_WINDOW_ROLES = {
     "frame", "window", "dialog", "alert", "file chooser", "color chooser",

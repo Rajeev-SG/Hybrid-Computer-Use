@@ -87,6 +87,12 @@ def _x11_managed_windows():
     return inventory
 
 
+def x11_window_pids():
+    """The processes that own a managed window now."""
+    _x11_window_inventory_cache.pop("all", None)
+    return {window["pid"] for window in _x11_managed_windows() if window["pid"] > 0}
+
+
 def _xprop_text(window_id, *atoms):
     """Return xprop's text for the given atoms of one window, or ""."""
     try:

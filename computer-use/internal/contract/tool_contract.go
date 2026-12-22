@@ -25,6 +25,9 @@ const (
 	GUIMaxKeyLength   = 64
 	GUIMaxTextLength  = 10000
 	GUIMaxTotalWait   = 20
+	// GUIOpenMaxWait is the longest an open action waits for its window, in
+	// seconds. It must equal the Linux provider's GUI_OPEN_MAX_SECONDS.
+	GUIOpenMaxWait = 10
 	// GUIZoomMinSide is the smallest zoom region side in frame pixels. A
 	// narrower crop magnifies almost nothing, and its few output pixels
 	// round to a scale that no longer maps back within two frame pixels.
@@ -53,7 +56,9 @@ const ServerInstructions = "" +
 	"input (window activation, keys, text, mouse) through these tools, not shell input " +
 	"utilities or scripted accessibility calls: the tools check the target window " +
 	"before input and report what changed, and outside input makes their refs and " +
-	"diffs stale. After GUI input, read AX again before reusing refs."
+	"diffs stale. After GUI input, read AX again before reusing refs. On Linux, when " +
+	"the application, file, or folder to work in is known, begin with GUI open: one call " +
+	"replaces finding its icon, menu, or path on screen."
 
 // PublishedServerInstructions is ServerInstructions without the sentences
 // about ablated mechanisms.
@@ -423,7 +428,10 @@ func guiActionProperty(includeScreenshot bool) map[string]any {
 		branch("keypress", "Press one key chord.", map[string]any{
 			"keys": keyArray,
 		}, []string{"keys"}),
-		branch("wait", "Wait exactly one second without an intermediate observation; do not stack waits.", nil, nil),
+		branch("wait", "Wait up to one second for the desktop to react and rest.", nil, nil),
+		branch("open", "Linux: open an app, file, folder or URL; wait for its window.", map[string]any{
+			"path": nonBlankString("Path, app name or URL."),
+		}, []string{"path"}),
 	)
 	return map[string]any{
 		"description": "One GUI action.",
@@ -576,12 +584,12 @@ var guiToolDescription = fmt.Sprintf("Full-desktop screenshot and pixel input. "
 	`{"actions":[{"type":"screenshot"}]} alone observes; {"type":"zoom","region":[x0,y0,x1,y1]} alone `+
 	"enlarges a frame region. Each input batch is checked before input and returns one final screenshot. "+
 	"x/y are pixels of the latest full-desktop image from GUI or AX full/screenshot, which return the same frame. "+
-	"type/keypress go to the current focus; click the field first. Batch actions planned from one screenshot; end "+
-	"after an action that may open, close, or move a window, then plan the rest "+
-	"from the returned image. GUI cannot address windows; AX activates and closes them by "+
-	"title. wait is one second with no observation, at most %d s per batch. Errors return "+
-	"code and hint; gui_frame_stale means no input: replan from the "+
-	"returned screenshot. Example: "+
+	"type/keypress go to the current focus; click the field first. On Linux, open starts an app by name or "+
+	"opens a file or folder by path: prefer it to menus and folder clicks. "+
+	"End a batch after an action that may open, close, or move a window; plan the rest "+
+	"from the result. AX activates and closes windows by title. "+
+	"wait is one second at most, less once the desktop reacted; at most %d s per batch. Errors return "+
+	"code and hint; gui_frame_stale means no input: replan. Example: "+
 	`{"actions":[{"type":"type","text":"hello"},{"type":"keypress","keys":["ENTER"]}]}`,
 	GUIMaxTotalWait)
 

@@ -117,6 +117,7 @@ DESKTOP_ACTION_CONTRACTS = {
     "type": ({"type", "text"}, {"type", "text"}),
     "keypress": ({"type", "keys"}, {"type", "keys"}),
     "wait": ({"type"}, {"type"}),
+    "open": ({"type", "target"}, {"type", "target"}),
 }
 
 
@@ -311,6 +312,8 @@ def _validate_desktop_action(action: object, index: int) -> None:
                 "invalid_provider_request",
                 "{} requires a non-zero scroll_x or scroll_y".format(path),
             )
+    if action_type == "open":
+        _non_empty_string(action["target"], path + ".target")
     if action_type == "type" and (
         not isinstance(action["text"], str) or not action["text"]
     ):

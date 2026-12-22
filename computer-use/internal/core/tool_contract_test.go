@@ -206,7 +206,7 @@ func TestGUISchemaPublishesRuntimeLimitsAndFocusBoundary(t *testing.T) {
 	}
 	wantTypes := []string{
 		"click", "double_click", "move", "drag",
-		"scroll", "type", "keypress", "wait",
+		"scroll", "type", "keypress", "wait", "open",
 	}
 	for _, actionType := range wantTypes {
 		if _, ok := byType[actionType]; !ok {

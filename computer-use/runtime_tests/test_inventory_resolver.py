@@ -370,6 +370,30 @@ class HiddenMenuItemsTests(AtspiPatchedTestCase):
             annotations,
         )
 
+    def _menu_with(self, items):
+        menu = _TreeNode(role="menu", name="File", w=40, h=20, kids=items)
+        return _TreeNode(role="frame", name="Editor", w=100, h=100, kids=(menu,))
+
+    def test_items_of_a_closed_menu_are_counted_without_a_visit(self):
+        items = tuple(self._hidden() for _ in range(30))
+        reads = []
+        for index, item in enumerate(items):
+            read = item.get_role_name
+            item.get_role_name = lambda index=index, read=read: (reads.append(index), read())[1]
+        _records, lines, _annotations = runtime.render_tree(
+            self._menu_with(items), None, [0], prune=True)
+        self.assertIn("hidden-items=30", "\n".join(lines))
+        self.assertLessEqual(len(set(reads)), 4)
+
+    def test_one_item_on_screen_keeps_the_walk(self):
+        # Only the last sampled item shows that the popup is open.
+        shown = _TreeNode(role="menu item", name="Quit", w=40, h=10)
+        items = tuple(self._hidden() for _ in range(9)) + (shown,)
+        _records, lines, _annotations = runtime.render_tree(
+            self._menu_with(items), None, [0], prune=True)
+        self.assertIn("Quit", "\n".join(lines))
+        self.assertNotIn("hidden-items=", "\n".join(lines))
+
     def test_menu_with_visible_children_gets_no_such_note(self):
         # Menus that render their children skip the note to save output bytes.
         item = _TreeNode(role="menu item", name="Export As...", w=40, h=10)

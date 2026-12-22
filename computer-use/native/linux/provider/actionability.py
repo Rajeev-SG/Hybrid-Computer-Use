@@ -134,6 +134,30 @@ def action_only_sets_state(node, index):
     return normalized_action(name) == "toggle"
 
 
+def action_can_freeze_app(node):
+    """Return whether a semantic click can lock the application up for good.
+
+    GTK 3 runs a button's or menu item's handler inside the accessibility
+    call. When the handler runs a modal dialog, its nested main loop waits
+    for that call to end and the call waits for the dialog, so the
+    application stops drawing, answering and taking keys. Nothing tells
+    beforehand which handlers do that, so every such control counts.
+
+    LibreOffice uses GTK but opens its dialogs after the call has returned.
+    """
+    if node_role(node) not in {"menu item", "push button", "button"}:
+        return False
+    app = safe(getattr(node, "get_application", None))
+    version = str(safe(getattr(app, "get_toolkit_version", None), "") or "")
+    return (application_toolkit(node) == "gtk" and version.startswith("3.")
+            and node_name(app) != "soffice")
+
+
+def names_a_dialog(node):
+    """Return whether the label ends in an ellipsis: "this opens a dialog"."""
+    return str(node_name(node) or "").rstrip().endswith(("...", "\u2026"))
+
+
 def desktop_frame_point(x, y, native_bounds=None):
     """Convert an X root point to pixels of the delivered full-desktop frame.
 
