@@ -2,7 +2,7 @@
 
 ## Result
 
-The integrated branch cuts the time per task by about 40 to 50% with no measured loss of reliability. On held-out tasks, chosen before any change was made, the median falls from 36.8 s to 19.1 s.
+The first round cuts the time per task by about 40 to 50% with no measured loss of reliability. On held-out tasks, chosen before any change was made, the median falls from 36.8 s to 19.1 s. The [second round](#second-round-reliability-not-speed) fixes three defects and brings no further general speed gain. All other sections describe the first round.
 
 | Machine | Set | Runs per arm | Success before → after | Median before → after | Mean before → after |
 | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,74 @@ Per task on mac-m5, five runs per arm, median / mean seconds. Every task is fast
 | h4 workspaces | 14.5 / 15.5 | 10.9 / 10.9 |
 | h5 save as CSV | 83.2 / 99.3 | 31.4 / 38.3 |
 | h6 look up a value | 37.3 / 35.9 | 16.8 / 18.7 |
+
+## Second round: reliability, not speed
+
+The second round looked for fewer turns, fixed the Thunar freeze and tested early waits on pages that arrive late. It compares its server with the one above ("first round").
+
+- **Two defects are fixed.** Thunar no longer freezes, and a wait no longer ends before a slow page is there.
+- **A third defect turned up in the new held-out tasks and is fixed too:** `open mousepad` could open Mousepad's preferences instead of the editor.
+- **There is no general speed gain.** Tasks that do not meet these defects take as long as before, or slightly longer. Two attempts to cut turns failed and are left out.
+- **At six desktops on mac-m5, 18.4 tasks per minute** finish (108 of 108 passed), against 10.4 with the original server. That is both rounds together. The two figures come from separate sessions, not from interleaved arms.
+
+### New held-out tasks
+
+The first held-out set had been read, so six new tasks were written (`bench/realrun/heldout_apps/`), with a web browser on a local site and a PDF viewer among them. They were run once the code was final.
+
+| Machine | Runs per arm | Success, first → second round | Median | Mean | Turns | Mean saving (95% interval) | Same, without the Mousepad task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mac-m5 | 36 | 36 → 36 | 15.0 → 13.5 s | 16.9 → 14.9 s | 8.7 → 7.3 | **2.0 s** (1.0 to 2.9) | −0.2 s (−1.3 to 0.8) |
+| mac-intel | 30 | 30 → 29 | 24.1 → 20.1 s | 25.6 → 21.7 s | 8.8 → 7.4 | **3.9 s** (0.5 to 7.9) | 1.1 s (−2.5 to 5.9) |
+| Instabox | 12 | 12 → 12 | 31.5 → 35.1 s | 31.4 → 34.4 s | 7.3 → 7.8 | −3.1 s (−5.5 to −0.7) | −2.7 s (−5.0 to −0.4) |
+
+The gain on the two Macs comes from one task, where the first round's server opened the wrong window. It says that the defect is fixed, not that the server is faster. Instabox was stopped after two of four planned repetitions, because each run there spends about 10 s starting the client over the network.
+
+### Tasks that were known before
+
+| Machine | Runs per arm | Success | Median | Mean | Mean saving (95% interval) |
+| --- | --- | --- | --- | --- | --- |
+| mac-m5, final server | 120 | 120 → 120 | 16.2 → 15.7 s | 18.7 → 19.1 s | −0.4 s (−1.7 to 0.8) |
+| mac-m5, earlier build | 60 | 60 → 60 | 15.7 → 18.0 s | 18.8 → 20.2 s | −1.4 s (−3.1 to 0.3) |
+| mac-intel, earlier build | 36 | 36 → 35 | 22.7 → 23.2 s | 31.2 → 31.3 s | 0.0 s (−2.6 to 2.5) |
+
+The earlier build has the same fixes and one addition that was later removed: a longer wait for a dialog after an accessibility click.
+
+**A small slowdown is possible.** Over all 306 pairs from four machines, without the Mousepad task, the second round is 0.6 s slower per task (−0.2 to 1.4), about 3%. Single calls are not slower. The model took a few more steps in some sessions. The new name of the `open` field was the only suspect among the texts the model sees, so it was tested with the old name put back: that was no faster (0.6 s slower, −0.7 to 1.9; 120 runs per arm). No cause was found.
+
+### What each change does
+
+| Change | Evidence |
+| --- | --- |
+| Buttons and menu items of GTK 3 applications are clicked with the pointer | Thunar survives "Create Folder…" in 8 of 8 attempts, before in 0 of 8 |
+| A wait keeps its full length when an application with a window has used the network since the input | A slow page is there at the end of the wait in 36 of 36 cases, before in 12 of 36. Pages that arrive in 0.3 s still end it early |
+| `open` starts an application's main entry when several share its program, and matches part of a name only from the start of a word | The Mousepad task falls from 25.1 to 12.2 s on mac-m5 |
+| The `open` field is called `path`, the name the model tends to use; the old name still works | No measurable effect on time |
+
+The first two were checked with scripts, without a model: `bench/realrun/checks/`. Their results are in `bench/results/arm64-server/`.
+
+### Two attempts to cut turns, both left out
+
+Saving against the first round's server; a minus means slower.
+
+| Attempt | Machine | Pairs | Seconds | Turns |
+| --- | --- | --- | --- | --- |
+| Tell the model to begin with `open` | mac-m5 | 60 | −1.0 (−1.9 to 0.0) | 0.1 (−0.5 to 0.6) |
+| | mac-intel | 36 | −0.1 (−4.0 to 3.8) | 1.0 (0.3 to 1.8) |
+| | arm64 server | 14 | −6.3 | −2.3 |
+| Click a control by its label, first version | mac-m5 | 14 | −4.0 (−5.6 to −2.6) | −1.7 (−2.4 to −1.0) |
+| Click a control by its label, second version | mac-m5 and mac-intel | 17 | −4.3 | −2.0 |
+
+- **Wording.** It saved a turn on one machine and no time on any.
+- **Labels.** Haiku then clicks on names that belong to no control, such as a folder or a file, instead of opening them, and loses turns on the errors.
+
+With two attempts in a row without a gain, the search for fewer turns stopped there.
+
+### Failed runs
+
+Three runs of the second round count as failed. None is the server's doing, and none was removed from the tables:
+
+- Two on mac-intel (one with the earlier build, one with the wording attempt): the connection to the machine dropped during the check, so the result was never read. The check now retries.
+- One held-out run on mac-intel: the reset between tasks did not run, so the local web site was not up. The reset now has to confirm that it ran.
 
 ## How it was measured
 
@@ -96,11 +164,11 @@ Separate run: six frozen tasks, 24 runs per arm on mac-m5, each arm adding one c
 
 ## Failures
 
-One run failed in each arm on Instabox, both on h1, both for the same reason: Thunar freezes when "Create Folder…" is activated through accessibility, and does not recover. A scripted reproduction froze it in 8 of 8 attempts with the old server and 8 of 8 with the new one. It is a defect that was there before, not an effect of this work, and it is not fixed here.
+One run failed in each arm on Instabox, both on h1, both for the same reason: Thunar freezes when "Create Folder…" is activated through accessibility, and does not recover. A scripted reproduction froze it in 8 of 8 attempts with the old server and 8 of 8 with the new one. It is a defect that was there before, not an effect of the first round. The second round fixes it.
 
 Early waits were also checked directly. After 28 desktop actions (menus, dialogs, saves, starting applications), the screen at the end of the wait was compared with the screen three seconds later. Only the panel at the top had changed, in 3 cases; no window had.
 
-The scripts of these two checks are not kept in the repository, nor is the raw data of the lanes quoted under [Tried and left out](#tried-and-left-out).
+The freeze check is now kept as `bench/realrun/checks/menu_dialog_freeze.py`. The script of the 28 actions is not in the repository, nor is the raw data of the lanes quoted under [Tried and left out](#tried-and-left-out).
 
 ## Changes after the measurement
 
@@ -112,7 +180,9 @@ Review found three cases in which the measured server could act on the wrong thi
 
 ## Trade-offs
 
-- A wait can end too early if an application goes idle and changes again later by itself, for example when it waits for a server. The model then sees the intermediate screen and has to wait again. None of the test tasks uses the network, so this is not measured.
+- A wait can still end too early if an application goes idle and changes again later by itself, for example on a timer. Waiting for a server is covered since the second round, but only over TCP: a slow name lookup or a page over QUIC is not noticed.
+- An application that keeps talking to the network gets full waits, as with the original server. Many real web sites do that, so expect less gain there. Only a local site was tested.
+- A pointer click on a GTK 3 control needs its place on screen to be visible and verified. Otherwise the accessibility action is used and the freeze can still happen. The same holds when the caller forbids global input.
 - On a desktop with constant activity, the ready signal never comes and waits take their full time, as before.
 - Early waits and `open` work on Linux only. The macOS and Windows providers are unchanged.
 - The public tool contract grows by one action, and the tool descriptions and server instructions change. Results from before cannot be mixed with new evaluation runs.
@@ -132,7 +202,7 @@ Two results help throughput or start-up, not the time per task, and are not part
 
 ## What is left
 
-1. **Turns.** About 9.5 per task, and 4 to 5 only in the best runs of the simplest tasks. Copying between applications (t6) still needs about 17, mostly in the file dialog.
-2. **The Thunar freeze**, and any other menu item that opens a dialog while its accessibility call is still running. Clicking such items with the pointer is the likely fix.
-3. **Network-bound applications.** Test early waits on a browser before relying on them there.
+1. **Turns.** Still about 9 per task, and 4 to 5 only in the best runs of the simplest tasks. Copying between applications (t6) stays the worst, mostly in the file dialog. Wording and clicks by label did not help; what is untested is a single action for a whole file dialog.
+2. **The possible slowdown of about 0.6 s** in the second round. Settling it needs several hundred more pairs.
+3. **Real web sites.** Measure how often waits still end early there.
 4. **macOS and Windows.** The same readiness rule needs a native version for each.

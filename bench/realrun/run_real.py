@@ -111,7 +111,12 @@ def prepare(container: str, arms: list[dict]) -> None:
 
 def reset_task(container: str, task: dict) -> None:
     extra = "true" if task["set"] == "frozen" else f"bash /bench/{SET_FOLDERS[task['set']]}/setup.sh"
-    dx(container, f"source /tmp/session.env; bash /bench/tasks/setup.sh; {extra}; true")
+    # A reset that did not run would leave the last task's files and windows, so it has to confirm its end.
+    for _ in range(5):
+        out = dx(container, f"source /tmp/session.env; bash /bench/tasks/setup.sh; {extra}; echo reset-done")
+        if "reset-done" in out.stdout:
+            return
+    raise RuntimeError(f"{container}: reset failed: {failure_text(out)}")
 
 
 def eval_task(container: str, task: dict) -> dict:
