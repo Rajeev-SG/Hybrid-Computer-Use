@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+
 jobs:
   go:
     runs-on: ubuntu-24.04
@@ -36,14 +40,22 @@ jobs:
           GOOS=windows go vet ./...
 
   macos-native:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    # Runs on the owner's Mac runner. Fork PRs never reach it.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'Rajeev-SG')
+    runs-on: [self-hosted, macOS, arm64]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Deliberate pin, not computer-use/go.mod (go 1.22). Go 1.22 test
+      # binaries abort at launch on macOS 26 with "dyld: missing LC_UUID load
+      # command": hosted macos-latest run 51017844419 and the self-hosted
+      # macOS arm64 runner run 51030958421. Drop the pin once go.mod's
+      # toolchain produces binaries that launch on macOS 26.
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: computer-use/go.mod
+          go-version: "1.23"
       - name: Check bundled Swift toolchain
         run: xcrun swift --version
       - name: Native unit tests
