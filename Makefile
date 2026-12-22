@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 VERSION := $(shell cat VERSION)
 
-.PHONY: build-local build-macos build-windows test test-transports smoke
+.PHONY: build-local build-macos build-windows test test-transports smoke review
 
 build-local:
 	mkdir -p artifacts
@@ -26,3 +26,7 @@ test:
 
 smoke:
 	python3 scripts/smoke-mcp.py artifacts/computer-use
+
+review:
+	actionlint .github/workflows/*.yml
+	scripts/maint/check_layout.sh
