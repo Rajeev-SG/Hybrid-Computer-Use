@@ -1,23 +1,62 @@
 <div align="center">
 
-# Hybrid Computer Use
+# Hybrid Computer Use, tuned for speed
 
-### A Unified Programmatic, Semantic, and Visual Interface for General Agents
+### A fork that lets Claude Haiku finish everyday Linux desktop tasks in about half the time
 
-[Haoqing Wang](https://github.com/hqhq1025)<sup>1*</sup> · Xiaoyi Zhang<sup>1†</sup> · Sicheng Fan<sup>2</sup> · Zhexin Zhang<sup>3</sup> · Xinjie Zhang<sup>1</sup> · Jiahao Li<sup>1</sup> · Bin Li<sup>1</sup> · Yan Lu<sup>1</sup>
-
-<sup>1</sup>Microsoft Research &emsp; <sup>2</sup>Fudan University &emsp; <sup>3</sup>Tsinghua University
-
-[![Project Page](https://img.shields.io/badge/%F0%9F%8C%90-Project%20Page-0078D4)](https://microsoft.github.io/Hybrid-Computer-Use/)
+[![Results](https://img.shields.io/badge/results-half%20the%20time-e2501f)](https://rajeev-sg.github.io/Hybrid-Computer-Use/)
+[![Original project](https://img.shields.io/badge/original-microsoft%2FHybrid--Computer--Use-0078D4)](https://github.com/microsoft/Hybrid-Computer-Use)
 [![arXiv](https://img.shields.io/badge/arXiv-2610.41432-b31b1b)](https://arxiv.org/abs/2610.41432)
-[![CI](https://github.com/microsoft/Hybrid-Computer-Use/actions/workflows/ci.yml/badge.svg)](https://github.com/microsoft/Hybrid-Computer-Use/actions/workflows/ci.yml)
-![Go 1.22+](https://img.shields.io/badge/go-1.22%2B-00ADD8?logo=go&logoColor=white)
-![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+[![CI](https://github.com/Rajeev-SG/Hybrid-Computer-Use/actions/workflows/ci.yml/badge.svg)](https://github.com/Rajeev-SG/Hybrid-Computer-Use/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Paper](https://arxiv.org/abs/2610.41432) · [Results](#results) · [See it work](#see-it-work) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Docs](docs/README.md) · [Citation](#citation)
+[See the results](https://rajeev-sg.github.io/Hybrid-Computer-Use/) · [What this fork changes](#what-this-fork-changes) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Docs](docs/README.md) · [Citation](#citation)
 
 </div>
+
+## Thank you to the original authors
+
+Hybrid Computer Use (HCU) was created by
+[Haoqing Wang](https://github.com/hqhq1025), Xiaoyi Zhang, Sicheng Fan,
+Zhexin Zhang, Xinjie Zhang, Jiahao Li, Bin Li and Yan Lu, at Microsoft
+Research, Fudan University and Tsinghua University. The idea, the design, the
+paper and most of the code here are theirs. Thank you for building it, and for
+releasing it as open source so that others can build on it.
+
+This is an independent fork. The original authors have not reviewed or endorsed
+it. For the official version, go to
+[microsoft/Hybrid-Computer-Use](https://github.com/microsoft/Hybrid-Computer-Use)
+and its [project page](https://microsoft.github.io/Hybrid-Computer-Use/).
+
+## What this fork changes
+
+The fork is tuned for Claude Haiku on Linux desktops. The original server and the
+tuned one took turns on the same tasks:
+
+| Machine | Tasks | Passed, original → fork | Median time, original → fork |
+| --- | --- | --- | --- |
+| Apple silicon Mac | six used for tuning | 30 → 30 of 30 | 30.9 → **16.2 s** |
+| Apple silicon Mac | six held out | 30 → 30 of 30 | 36.8 → **19.1 s** |
+| Cloud machine (x86-64) | six used for tuning | 24 → 24 of 24 | 46.5 → **24.7 s** |
+| Cloud machine (x86-64) | six held out | 23 → 23 of 24 | 52.5 → **31.5 s** |
+
+- **Waits end when the desktop is ready**, not after a fixed time. This is the
+  largest gain.
+- **A new `open` action** starts an application, file, folder or URL in one call.
+  It stops the batch if the window in front does not belong to what it opened.
+- **Two reliability fixes:** the Thunar file manager no longer freezes on "Create
+  Folder…", and a wait no longer ends before a slow page has arrived.
+
+**Limits.** The speed changes are for Linux only; the macOS and Windows providers
+are unchanged. Expect less gain on web sites that keep loading data, because only
+a local test site was measured. The public tool contract gains one action, so
+results from this fork cannot be mixed with results from the original.
+
+The [results page](https://rajeev-sg.github.io/Hybrid-Computer-Use/) charts the
+runs. The [full report](https://github.com/Rajeev-SG/Hybrid-Computer-Use/blob/moonshot/docs/moonshot/REPORT.md)
+covers the method, the failures and what did not work.
+
+## About Hybrid Computer Use
 
 <p align="center">
   <img src="docs/assets/hcu-channels.svg" width="820" alt="An agent operates a computer through three channels: semantic AX, visual GUI, and programmatic code or CLI. The animation switches between the channels." />
@@ -41,7 +80,9 @@ Before it sends any input, HCU checks the live target of every `AX` action and
 the live window layout of every `GUI` coordinate. An action planned on a
 desktop that has since changed is rejected, not sent.
 
-## Results
+## Results from the original paper
+
+These figures are from the original authors and their version of HCU. They were not measured again on this fork.
 
 Each comparison keeps the model, agent harness, tasks, and step budget fixed
 and changes only the computer-use interface. The baseline is
@@ -219,7 +260,7 @@ Those drivers also act through the accessibility tree, but one action per call
 and in the background of a shared desktop. HCU targets a desktop the agent
 has to itself: it batches actions with in-call waits, returns diffs, and checks
 the live target and layout before input. With the same model and harness, HCU
-scores higher than CUA Driver at lower cost (see [Results](#results)).
+scores higher than CUA Driver at lower cost (see [Results](#results-from-the-original-paper)).
 </details>
 
 <details>
@@ -262,6 +303,8 @@ evaluator scores the result.
 The paper is on arXiv as [2610.41432](https://arxiv.org/abs/2610.41432). A copy of the PDF is in
 [paper/Hybrid-Computer-Use.pdf](paper/Hybrid-Computer-Use.pdf).
 
+If you use HCU in your research, please cite the original paper.
+
 ```bibtex
 @article{wang2026hcu,
   title   = {Hybrid Computer Use: A Unified Programmatic, Semantic, and Visual Interface for General Agents},
@@ -275,6 +318,8 @@ The paper is on arXiv as [2610.41432](https://arxiv.org/abs/2610.41432). A copy 
 
 Run `make test` before you open a pull request. [CONTRIBUTING.md](CONTRIBUTING.md)
 explains the contract golden tests and layout rules.
+
+For changes to HCU itself, please contribute to the [original project](https://github.com/microsoft/Hybrid-Computer-Use).
 
 HCU is released under the [MIT License](LICENSE). Files adapted from
 OSWorld-V2 remain under Apache 2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
