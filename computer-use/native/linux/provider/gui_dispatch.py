@@ -149,7 +149,9 @@ def open_and_wait(target, bounds):
         bounds, GUI_OPEN_MAX_SECONDS, reference=reference,
         reacted=lambda: (time.monotonic() - started >= GUI_OPEN_WINDOW_SECONDS
                          or window_appeared()),
-        unchanged_limit=GUI_OPEN_WINDOW_SECONDS)
+        unchanged_limit=GUI_OPEN_WINDOW_SECONDS,
+        # A page opened in a browser can keep a connection busy for good.
+        network_limit=GUI_OPEN_WINDOW_SECONDS)
     return {**result, "window": window_appeared()}
 
 
