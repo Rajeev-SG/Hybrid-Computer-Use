@@ -168,7 +168,7 @@ One run failed in each arm on Instabox, both on h1, both for the same reason: Th
 
 Early waits were also checked directly. After 28 desktop actions (menus, dialogs, saves, starting applications), the screen at the end of the wait was compared with the screen three seconds later. Only the panel at the top had changed, in 3 cases; no window had.
 
-The freeze check is now kept as `bench/realrun/checks/menu_dialog_freeze.py`. The script of the 28 actions is not in the repository, nor is the raw data of the lanes quoted under [Tried and left out](#tried-and-left-out).
+The freeze check is now kept as `bench/realrun/checks/menu_dialog_freeze.py`. The script of the 28 actions is not in the repository, nor is the raw data of the lanes quoted under [Tried and left out](#tried-and-left-out). [Where the lane results are](#where-the-lane-results-are) names their branches.
 
 ## Changes after the measurement
 
@@ -192,13 +192,38 @@ Review found three cases in which the measured server could act on the wrong thi
 
 | Idea | Outcome |
 | --- | --- |
-| Return the window list and the new window's tree with every GUI result | Slower: 3 to 6 s more tree reading per task and no fewer turns. A separate lane found the same. |
-| Extra prompt text asking for batches | 19.4 s against 21.1 s mean (18 runs each): within the spread, so left out |
-| AX-first instructions | Fewer screenshots, but no change in the mean, and copy-paste got slower |
-| Automatic replay of a recorded run | Not ready: 11 of 18 runs passed at a median of 34.2 s |
-| Token diet, streaming parse, transport and image encoding | Ruled out by their lanes: too small to matter |
+| Return the window list and the new window's tree with every GUI result | Slower: 3 to 6 s more tree reading per task and no fewer turns. Lane 6 found no fewer turns either: the model still reads the tree again (45 times against 44 in 18 runs). |
+| Extra prompt text asking for batches | On the new server 19.4 s against 21.1 s mean (18 runs each): within the spread, so left out. On the original server (lane 6) the median went from 10 to 9 turns, with the same time, 31.8 s; the goal was 8. |
+| AX-first instructions | Screenshot calls fell from 37 to 23 in 18 runs, but the mean stayed at 43 s, and copy-paste got slower (61.8 to 74.7 s, three runs each) |
+| Automatic replay of a recorded run | Not ready: 11 of 18 runs passed at a median of 34.2 s. Editing a cell (t3) and copy-paste (t6) failed every time. |
+| Shorter accessibility output | At most 29% shorter without losing a reference, and that drops the descriptions the model uses to choose controls. The goal was 50%, so it was not built. |
+| Acting on an action while the reply still streams | Nothing to gain: the client already reacts 0.22 s into a reply, about 0.2 s before the first action is complete |
+| Faster transport between client and server | Nothing to gain: about 0.1 ms per call, 1 to 2 ms per task |
+| Faster image encoding | Too small to matter: 0.2 s per task |
 
-Two results help throughput or start-up, not the time per task, and are not part of this branch: four desktops in parallel finish 3.7 times as many tasks per minute, and a warm container is ready in 0.3 s instead of 9 s. The bench reuses one desktop for all runs, resetting files in between, and passed 120 of 120 on mac-m5 that way.
+Two results help throughput or start-up, not the time per task, and are not part of the server:
+
+- **Desktops in parallel scale almost linearly.** With the original server, mac-m5 finishes 1.7 tasks per minute on one desktop, 6.5 to 6.8 on four and 10.4 on six. mac-intel reaches 3.2 on three; a fourth did not start reliably there.
+- **A warm container is ready in 0.3 s instead of 9 s.** Most of the 9 s is the desktop settling; until then it refuses screenshots. A warm container costs its memory while idle.
+
+The bench reuses one desktop for all runs, resetting files in between, and passed 120 of 120 on mac-m5 that way.
+
+### Where the lane results are
+
+Each branch keeps the lane's write-up and scripts in `bench/lanes/<lane>/`, and raw data where it was kept. Lane 3, image encoding, has no branch; its time comes from the server's timers. None of the branches is merged; what the server uses from them was rebuilt in the first round.
+
+| Lane | Branch | Outcome |
+| --- | --- | --- |
+| 1 Stage timers | `moonshot-lane1` | Used: the server's timers and the corrected time split |
+| 2 Settling | `moonshot-lane2` | Used: became the waits that end when the desktop is ready. Unfinished branch. |
+| 4 Shorter accessibility output | `moonshot-lane4` | Left out |
+| 5 AX first | `moonshot-lane5` | Left out |
+| 6 Fewer round trips | `moonshot-lane6` | Left out |
+| 7 Streaming | `Rajeev-SG/moonshot-lane7` | Left out |
+| 8 Warm containers | `Rajeev-SG/moonshot-lane8` | Works, not part of the server |
+| 9 Parallel desktops | `moonshot-lane9` | Works, not part of the server |
+| 10 Replay | `moonshot-lane10` | Left out |
+| 11 Transport | `moonshot-lane11` | Left out |
 
 ## What is left
 

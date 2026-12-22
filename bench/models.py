@@ -3,7 +3,7 @@
 StubModel replays each task's recorded plan: no network, no LLM, so the
 non-model stages can be measured without noise.
 
-ClaudeSession drives `claude -p` in stream-json mode with Rajeev's Claude
+ClaudeSession drives `claude -p` in stream-json mode with the user's Claude
 subscription login (no API key). One persistent session per task, so later
 turns reuse the prompt cache the way an agent session does. Images are sent
 as base64 image blocks in the user message.

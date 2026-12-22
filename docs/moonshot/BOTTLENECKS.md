@@ -81,11 +81,11 @@ The simulated numbers do not transfer to HCU. Use the real-linux numbers for dec
 | --- | --- | --- | --- |
 | Observe: screenshot capture and AX tree | 0.11 s median per observe call (server timers, n = 104) | one display frame, about 17 ms at 60 Hz, plus the tree walk | A screenshot observe costs about 50 ms of server time in the replay: layout sampling about 20 ms, encode about 23 ms, pixel capture about 3 ms. The AX application listing costs about 60 ms. |
 | Encode (PNG/JPEG, base64) | not split out in real-linux; simulated 2.6 ms PNG, 1.1 ms JPEG at 1280x800 | about 1 ms JPEG | Small. Matters more at full-screen size; a JPEG first-pass could halve it. |
-| Accessibility tree size | simulated: 800 rows = 54.6k characters (about 13.7k tokens at 4 chars/token, estimated) | the subtree the action needs | Token diet is the lever: the tree is the largest prompt component in the simulated h1 task. Real AX token counts not yet measured. |
+| Accessibility tree size | simulated: 800 rows = 54.6k characters (about 13.7k tokens at 4 chars/token, estimated) | the subtree the action needs | Smaller than it looked: on the real desktop a median `observe` is 561 characters and a `find` 849. At most 29% can go without losing a reference. |
 | Action and settle | act median 2.5 s per call (server, n = 144); the model's `wait` actions are about 12 s per run | the app's real readiness time, 0 for a ready UI | Large. The waits are fixed and the model stacks them. Ending them when the desktop is ready is the target. |
 | Model call | about 0.8 s time to first token and 0.5 s decode per turn (harness timeline, n = 18 runs) | provider TTFT plus output length / decode speed | Provider-side. The first token includes the CLI and request, which the stream does not split. About 9.5 turns per run. |
 | Round trips | 9.5 model turns and 12.5 tool calls per run (n = 18) | the minimal plan: 1 to 2 turns per task in the simulated plans | Fewer rejected calls, and actions that do more per turn. |
-| VM or container boot / snapshot | not measured: no x86 KVM host; the Linux container starts in seconds (not timed) | container restore from a warm desktop | Blocked for OSWorld QEMU timings (no KVM anywhere in the fleet). |
+| VM or container boot / snapshot | Linux container: 9.0 s cold, 0.3 s from a warm pool. OSWorld VM: not measured, no x86 KVM host | container restore from a warm desktop | Blocked for OSWorld QEMU timings (no KVM anywhere in the fleet). |
 | Teardown | 0.2 s per run | 0 for a warm session | Minor. |
 | Startup (CLI and MCP handshake) | 0.9 s per run (real-linux) | 0 when the session stays warm | Minor; a persistent MCP session removes it. |
 
