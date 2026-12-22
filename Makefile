@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 VERSION := $(shell cat VERSION)
 
-.PHONY: build-local build-macos build-windows test test-transports smoke bench bench-claude
+.PHONY: build-local build-macos build-windows test test-transports smoke bench bench-claude review
 
 build-local:
 	mkdir -p artifacts
@@ -33,4 +33,4 @@ bench:
 	uv run --with pillow python -m bench.run --model stub --reps 3 --machine $(MACHINE)
 	uv run --with pillow python -m bench.run --model stub --micro --machine $(MACHINE)
 bench-claude:
-	uv run --with pillow python -m bench.run --model claude --reps 3 --machine $(MACHINE)
+	uv run --with pillow python -m bench.run --model claude --reps 3 --machine $(MACHINE) review
