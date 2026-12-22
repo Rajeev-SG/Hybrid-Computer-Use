@@ -49,7 +49,9 @@ SYSTEM_PROMPT = (
       "end with TASK_COMPLETE.\n"
 )
 SETS = {name: json.loads((REALRUN / path).read_text(encoding="utf-8"))
-        for name, path in (("frozen", "tasks.json"), ("heldout", "heldout/tasks.json"))}
+        for name, path in (("frozen", "tasks.json"), ("heldout", "heldout/tasks.json"),
+                           ("heldout_apps", "heldout_apps/tasks.json"))}
+SET_FOLDERS = {"frozen": "tasks", "heldout": "heldout", "heldout_apps": "heldout_apps"}
 MAX_TASK_SECONDS = 300.0
 STAGES = ["cli", "api_ttft", "api_decode", "tools"]
 
@@ -62,6 +64,7 @@ def redact(text: str) -> str:
     text = re.sub(r"(ssh -l )\S+( -- )\S+", r"\1<user>\2<host>", text)
     text = re.sub(r"(?i)((?:connect to host|resolve hostname|connection (?:to|closed by|reset by)|known hosts for) )"
                   r"(?:(?:invalid|authenticating) user \S+ )?[\w.:-]+", r"\1<host>", text)
+    text = re.sub(r"(?i)\binstabox-[\w-]+", "<host>", text)
     text = text.replace(host, "<host>") if host else text
     return re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<host>", text)
 
@@ -81,9 +84,9 @@ def docker_cp(src: Path, container: str, dst: str) -> None:
 
 def prepare(container: str, arms: list[dict]) -> None:
     """Copy the binaries and task files in, make sure the desktop is up, and warm each server once."""
-    dx(container, "mkdir -p /bench/trace /bench/heldout", user="root")
-    for name in ("tasks/setup.sh", "tasks/check.py", "heldout/setup.sh", "heldout/check.py"):
-        docker_cp(REALRUN / name, container, "/bench/" + name.replace("tasks/", ""))
+    dx(container, "mkdir -p /bench/trace", user="root")
+    for folder in SET_FOLDERS.values():
+        docker_cp(REALRUN / folder, container, "/bench/")
     for arm in arms:
         docker_cp(arm["binary"], container, f"/usr/local/bin/cu-{arm['name']}")
     dx(container, "chmod 0755 /usr/local/bin/cu-*; chown -R agent /bench", user="root")
@@ -107,21 +110,22 @@ def prepare(container: str, arms: list[dict]) -> None:
 
 
 def reset_task(container: str, task: dict) -> None:
-    extra = "bash /bench/heldout/setup.sh" if task["set"] == "heldout" else \
-        "xfconf-query -c xfwm4 -p /general/workspace_count -s 4"
-    dx(container, f"source /tmp/session.env; bash /bench/setup.sh; {extra}; true")
+    extra = "true" if task["set"] == "frozen" else f"bash /bench/{SET_FOLDERS[task['set']]}/setup.sh"
+    dx(container, f"source /tmp/session.env; bash /bench/tasks/setup.sh; {extra}; true")
 
 
 def eval_task(container: str, task: dict) -> dict:
-    script = "/bench/heldout/check.py" if task["set"] == "heldout" else "/bench/check.py"
-    out = dx(container, f"source /tmp/session.env; python3 {script} {task['id']}")
-    try:
-        return json.loads(out.stdout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        if dx(container, "true").returncode != 0:
-            # Lost access to the Docker host is no task failure: stop instead of recording one.
-            raise RuntimeError(f"{container} is unreachable: {failure_text(out)}") from None
-        return {"pass": False, "detail": "check output unreadable: " + failure_text(out)}
+    script = f"/bench/{SET_FOLDERS[task['set']]}/check.py"
+    # A lost connection to the Docker host is no task failure: ask again, then stop instead of recording one.
+    for _ in range(5):
+        out = dx(container, f"source /tmp/session.env; python3 {script} {task['id']}")
+        try:
+            return json.loads(out.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            continue
+    if dx(container, "true").returncode != 0:
+        raise RuntimeError(f"{container} is unreachable: {failure_text(out)}")
+    return {"pass": False, "detail": "check output unreadable: " + failure_text(out)}
 
 
 def claude_command(container: str, arm: dict, trace: str) -> list[str]:
@@ -298,7 +302,7 @@ def main() -> int:
     parser.add_argument("--arm", action="append", required=True, help="name=linux-binary[@system-addendum-file]")
     parser.add_argument("--arm-env", action="append", default=[], help="name:KEY=VALUE for that arm's server")
     parser.add_argument("--reps", type=int, default=3)
-    parser.add_argument("--set", choices=["frozen", "heldout", "all"], default="frozen")
+    parser.add_argument("--set", default="frozen", help="comma-separated: " + ", ".join(SETS) + ", or all")
     parser.add_argument("--tasks", default="all", help="comma-separated task ids")
     parser.add_argument("--containers", default="hcu-real")
     parser.add_argument("--out", required=True, help="result file")
@@ -314,7 +318,7 @@ def main() -> int:
         name, _, pair = spec.partition(":")
         key, _, value = pair.partition("=")
         next(a for a in arms if a["name"] == name)["env"][key] = value
-    tasks = [dict(t, set=group) for group, items in SETS.items() if args.set in (group, "all")
+    tasks = [dict(t, set=group) for group, items in SETS.items() if group in args.set.split(",") or args.set == "all"
              for t in items if args.tasks == "all" or t["id"] in args.tasks.split(",")]
     containers = args.containers.split(",")
     with concurrent.futures.ThreadPoolExecutor() as pool:
