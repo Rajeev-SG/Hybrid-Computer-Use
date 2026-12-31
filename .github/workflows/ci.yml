@@ -46,7 +46,9 @@ jobs:
       github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login == 'Rajeev-SG')
-    runs-on: macos-26
+    # The Intel image: GitHub's free arm64 Macs were out of capacity for hours
+    # (run 52891974468, 8 attempts). Both are standard runners, free here.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Deliberate pin, not computer-use/go.mod (go 1.22). Go 1.22 test
